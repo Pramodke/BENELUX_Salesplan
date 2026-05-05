@@ -1,0 +1,1898 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Technical Design Document – SalesPlanLauncher | NL Country</title>
+  <style>
+    :root {
+      --syngenta-green: #00843D;
+      --syngenta-light: #E8F5EE;
+      --syngenta-dark: #004D23;
+      --accent-blue: #005EB8;
+      --accent-amber: #F5A623;
+      --accent-red: #C0392B;
+      --accent-purple: #6C3483;
+      --gray-100: #F8F9FA;
+      --gray-200: #E9ECEF;
+      --gray-300: #DEE2E6;
+      --gray-700: #495057;
+      --gray-900: #212529;
+      --border-radius: 8px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      color: var(--gray-900);
+      background: #f0f2f5;
+      line-height: 1.6;
+    }
+
+    /* ── COVER HEADER ── */
+    .cover {
+      background: linear-gradient(135deg, var(--syngenta-dark) 0%, var(--syngenta-green) 60%, #00aa55 100%);
+      color: #fff;
+      padding: 60px 80px 50px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::before {
+      content: '';
+      position: absolute; top: -80px; right: -80px;
+      width: 360px; height: 360px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.06);
+    }
+    .cover::after {
+      content: '';
+      position: absolute; bottom: -60px; left: 40%;
+      width: 260px; height: 260px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+    }
+    .cover-logo {
+      font-size: 11px; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase; opacity: 0.7; margin-bottom: 20px;
+    }
+    .cover h1 {
+      font-size: 38px; font-weight: 800; line-height: 1.15;
+      margin-bottom: 10px; position: relative; z-index: 1;
+    }
+    .cover h2 {
+      font-size: 16px; font-weight: 400; opacity: 0.85;
+      position: relative; z-index: 1;
+    }
+    .cover-meta {
+      margin-top: 40px;
+      display: flex; gap: 40px; flex-wrap: wrap;
+      position: relative; z-index: 1;
+    }
+    .cover-meta-item { font-size: 12px; }
+    .cover-meta-item span { display: block; font-size: 10px; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+    .cover-badge {
+      display: inline-block; background: var(--accent-amber);
+      color: #fff; font-weight: 700; font-size: 11px;
+      padding: 3px 10px; border-radius: 20px; text-transform: uppercase;
+      letter-spacing: 1px; margin-top: 16px;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 40px 24px; }
+
+    /* ── SECTION BLOCK ── */
+    .section {
+      background: #fff;
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow);
+      padding: 36px 40px;
+      margin-bottom: 32px;
+    }
+    .section-title {
+      font-size: 22px; font-weight: 700;
+      color: var(--syngenta-dark);
+      border-bottom: 3px solid var(--syngenta-green);
+      padding-bottom: 10px; margin-bottom: 24px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title .icon {
+      width: 32px; height: 32px;
+      background: var(--syngenta-green);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; color: #fff; flex-shrink: 0;
+    }
+    h3 { font-size: 16px; font-weight: 700; color: var(--syngenta-dark); margin: 20px 0 10px; }
+    h4 { font-size: 13px; font-weight: 700; color: var(--gray-700); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    p { margin-bottom: 12px; color: var(--gray-700); }
+
+    /* ── PROCESS CARDS ── */
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px; margin-top: 20px;
+    }
+    .process-card {
+      border-radius: var(--border-radius);
+      padding: 20px 22px;
+      border-left: 4px solid;
+      background: var(--gray-100);
+      position: relative;
+    }
+    .process-card.sp01 { border-color: var(--syngenta-green); }
+    .process-card.sp03 { border-color: var(--accent-blue); }
+    .process-card.sp03b { border-color: var(--accent-purple); }
+    .process-card.se-corn { border-color: var(--accent-amber); }
+    .process-card h3 { margin-top: 0; font-size: 14px; }
+    .process-card.sp01 h3 { color: var(--syngenta-green); }
+    .process-card.sp03 h3 { color: var(--accent-blue); }
+    .process-card.sp03b h3 { color: var(--accent-purple); }
+    .process-card.se-corn h3 { color: var(--accent-amber); }
+    .process-card p { font-size: 12px; margin-bottom: 0; }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 12px; margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge-green { background: var(--syngenta-light); color: var(--syngenta-dark); }
+    .badge-blue  { background: #EBF3FB; color: var(--accent-blue); }
+    .badge-purple{ background: #F4ECF7; color: var(--accent-purple); }
+    .badge-amber { background: #FEF9EE; color: #B7760A; }
+
+    /* ── FLOW DIAGRAM ── */
+    .flow {
+      display: flex; align-items: flex-start;
+      gap: 0; flex-wrap: nowrap; overflow-x: auto;
+      padding: 10px 0 20px;
+    }
+    .flow-step {
+      flex: 0 0 auto; min-width: 150px; max-width: 170px;
+      text-align: center;
+    }
+    .flow-box {
+      border-radius: var(--border-radius);
+      padding: 14px 12px;
+      font-size: 12px; font-weight: 600;
+      line-height: 1.4;
+    }
+    .flow-box.user    { background: #EBF3FB; border: 2px solid var(--accent-blue); color: var(--accent-blue); }
+    .flow-box.apex    { background: var(--syngenta-light); border: 2px solid var(--syngenta-green); color: var(--syngenta-dark); }
+    .flow-box.meta    { background: #F4ECF7; border: 2px solid var(--accent-purple); color: var(--accent-purple); }
+    .flow-box.soql    { background: #FEF9EE; border: 2px solid var(--accent-amber); color: #B7760A; }
+    .flow-box.render  { background: #FDEDEC; border: 2px solid var(--accent-red); color: var(--accent-red); }
+    .flow-box .sub    { font-weight: 400; font-size: 10px; margin-top: 4px; opacity: 0.85; }
+    .flow-arrow {
+      flex: 0 0 30px; text-align: center;
+      font-size: 20px; color: var(--gray-300);
+      padding-top: 20px;
+    }
+    .flow-label {
+      font-size: 10px; color: var(--gray-700);
+      margin-top: 6px; text-align: center; font-style: italic;
+    }
+
+    /* ── TABLES ── */
+    .data-table {
+      width: 100%; border-collapse: collapse; font-size: 12.5px;
+      margin-top: 12px; margin-bottom: 20px;
+    }
+    .data-table thead tr {
+      background: var(--syngenta-green); color: #fff;
+    }
+    .data-table thead th {
+      padding: 10px 14px; text-align: left; font-weight: 600;
+      font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .data-table tbody tr { border-bottom: 1px solid var(--gray-200); }
+    .data-table tbody tr:nth-child(even) { background: var(--gray-100); }
+    .data-table tbody td { padding: 9px 14px; vertical-align: top; }
+    .data-table td.field { font-family: 'Consolas', monospace; font-size: 11.5px; color: #8B0000; }
+    .data-table td.editable { text-align: center; }
+    .pill {
+      display: inline-block; font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 10px;
+    }
+    .pill-yes  { background: #D5F5E3; color: #1A7742; }
+    .pill-no   { background: #FDEDEC; color: var(--accent-red); }
+    .pill-calc { background: #EBF3FB; color: var(--accent-blue); }
+
+    /* ── SOQL BLOCK ── */
+    .soql-block {
+      background: #1E2A3A; border-radius: var(--border-radius);
+      padding: 18px 20px; margin: 12px 0 20px;
+      font-family: 'Consolas', monospace; font-size: 12px;
+      line-height: 1.8; overflow-x: auto; color: #ABB2BF;
+    }
+    .soql-block .kw  { color: #C678DD; font-weight: 700; }
+    .soql-block .obj { color: #E5C07B; }
+    .soql-block .fld { color: #61AFEF; }
+    .soql-block .cmt { color: #5C6370; font-style: italic; }
+    .soql-block .val { color: #98C379; }
+
+    /* ── INFO BOXES ── */
+    .info-box {
+      border-radius: var(--border-radius);
+      padding: 14px 18px; margin: 14px 0;
+      font-size: 13px; border-left: 4px solid;
+    }
+    .info-box.note   { background: #EBF5FB; border-color: var(--accent-blue); }
+    .info-box.warn   { background: #FEF9EE; border-color: var(--accent-amber); }
+    .info-box.tip    { background: var(--syngenta-light); border-color: var(--syngenta-green); }
+    .info-box strong { display: block; margin-bottom: 4px; }
+
+    /* ── MERMAID PLACEHOLDER ── */
+    .mermaid-wrap {
+      background: var(--gray-100); border: 1px dashed var(--gray-300);
+      border-radius: var(--border-radius);
+      padding: 24px; margin: 20px 0; overflow-x: auto;
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      text-align: center; color: var(--gray-700);
+      font-size: 11px; padding: 30px 0 50px;
+    }
+
+    /* ── INLINE HIGHLIGHT ── */
+    code {
+      background: var(--gray-200); border-radius: 3px;
+      padding: 1px 5px; font-family: 'Consolas', monospace;
+      font-size: 12px; color: #8B0000;
+    }
+
+    /* ── TOC ── */
+    .toc { padding: 0; list-style: none; }
+    .toc li { padding: 5px 0; border-bottom: 1px dotted var(--gray-200); }
+    .toc a { color: var(--accent-blue); text-decoration: none; font-size: 13px; }
+    .toc a:hover { text-decoration: underline; }
+    .toc .toc-num { color: var(--syngenta-green); font-weight: 700; margin-right: 8px; }
+
+    /* ── BNL PRICE CHAIN ── */
+    .price-chain {
+      display: flex; align-items: center; gap: 0;
+      flex-wrap: wrap; margin: 16px 0;
+    }
+    .price-node {
+      background: #fff;
+      border: 2px solid var(--syngenta-green);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px; font-weight: 600;
+      text-align: center; min-width: 100px;
+    }
+    .price-node.deduct { border-color: var(--accent-red); color: var(--accent-red); }
+    .price-node.result { background: var(--syngenta-light); border-color: var(--syngenta-dark); color: var(--syngenta-dark); font-weight: 700; }
+    .price-arrow { font-size: 18px; color: var(--gray-300); padding: 0 8px; }
+    .price-sub { font-size: 10px; font-weight: 400; display: block; color: var(--gray-700); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════ COVER ══════════════════════════ -->
+<div class="cover">
+  <div class="cover-logo">Syngenta · Salesforce CRM Platform</div>
+  <h1>SalesPlan - 5<br>Technical and Functional Design Document</h1>
+  <h2>Netherlands (NL) (BENELUX) Country Configuration - CP &amp; SE Business Units</h2>
+  <div class="cover-meta">
+    <div class="cover-meta-item"><span>Document Version</span>1.3</div>
+    <div class="cover-meta-item"><span>Date</span>4 May 2026</div>
+    <div class="cover-meta-item"><span>Country</span>Netherlands (NL)</div>
+    <div class="cover-meta-item"><span>Business Units</span>CP (Crop Protection) · SE (Seeds)</div>
+    <div class="cover-meta-item"><span>Apex Controller</span>SalesPlan_Ctrl</div>
+    <div class="cover-meta-item"><span>Status</span><span class="cover-badge">Production</span></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ CONTAINER ══════════════════════════ -->
+<div class="container">
+
+  <!-- ── 1. TABLE OF CONTENTS ── -->
+  <div class="section">
+    <div class="section-title"><div class="icon">📋</div>Table of Contents</div>
+    <ul class="toc">
+      <li><a href="#exec"><span class="toc-num">1.</span>Executive Summary</a></li>
+      <li><a href="#architecture"><span class="toc-num">2.</span>Component Architecture &amp; Data Flow</a></li>
+      <li><a href="#config-mechanism"><span class="toc-num">3.</span>NL Configuration Mechanism (Custom Metadata)</a></li>
+      <li><a href="#sp01"><span class="toc-num">4.</span>Process: Sales Plan - NL.CP.Account Phasing (SP01)</a></li>
+      <li><a href="#sp03"><span class="toc-num">5.</span>Process: Rebate Plan - NL.CP.Account Pricing (SP03)</a></li>
+      <li><a href="#sp03b"><span class="toc-num">6.</span>Process: Rebate Settlement - NL.CP.Rebate.Settlement (SP03b)</a></li>
+      <li><a href="#se-corn"><span class="toc-num">7.</span>Process: Seeds Corn Settlement - NL.SE.Corn.Settlement</a></li>
+      <li><a href="#bnl-chain"><span class="toc-num">8.</span>BNL Price Chain - Calculated Fields Explained</a></li>
+      <li><a href="#access"><span class="toc-num">9.</span>User Access &amp; Security Model</a></li>
+      <li><a href="#dict"><span class="toc-num">10.</span>Data Dictionary</a></li>
+      <li><a href="#cell-edit"><span class="toc-num">11.</span>Cell Edit → What Calculations Happen When You Change a Value</a></li>
+      <li><a href="#trigger"><span class="toc-num">12.</span>SPItemSummary__c Trigger - Full Post-Save Logic</a></li>
+      <li><a href="#pos-trigger"><span class="toc-num">13.</span>ProductOrderSummary (SAP Actuals) - Trigger Flow &amp; SPItemSummary Linking</a></li>
+      <li><a href="#admin-component"><span class="toc-num">14.</span>SalesPlanAdmin Component - Season Setup &amp; Mass Record Creation</a></li>
+      <li><a href="#hierarchy-rebate"><span class="toc-num">15.</span>Parent–Child Account Hierarchy - Rebate Propagation Logic</a></li>
+    </ul>
+  </div>
+
+  <!-- ── 2. EXECUTIVE SUMMARY ── -->
+  <div class="section" id="exec">
+    <div class="section-title"><div class="icon">🏢</div>1 · Executive Summary</div>
+    <p>
+      The <strong>SalesPlanLauncher</strong> is a Salesforce Aura component suite that enables commercial teams in the Netherlands to plan, price, and settle product revenues within a single, unified interface.
+      The component is driven entirely by <strong>Custom Metadata (SalesPlanConfig__mdt)</strong>, meaning no code changes are required to add or adjust country-specific columns, calculations, or processes.
+    </p>
+    <p>
+      For the <strong>Netherlands (NL)</strong>, the system exposes <strong>four distinct commercial processes</strong> - two for Crop Protection (CP) and one for Seeds (SE Corn). Each process targets a specific phase of the annual commercial cycle:
+    </p>
+    <div class="process-grid">
+      <div class="process-card sp01">
+        <span class="badge badge-green">SP01 · CP</span>
+        <h3>Sales Plan (Account Phasing)</h3>
+        <p>Capture customer volume forecast, track actuals vs. plan, and maintain inventory positions. Core annual planning process.</p>
+      </div>
+      <div class="process-card sp03">
+        <span class="badge badge-blue">SP03 · CP</span>
+        <h3>Rebate Plan (Account Pricing)</h3>
+        <p>Define list price, rebate %, bonus %, and additional rebates per product per customer. Restricted to SP Owners.</p>
+      </div>
+      <div class="process-card sp03b">
+        <span class="badge badge-purple">SP03b · CP</span>
+        <h3>Rebate Settlement</h3>
+        <p>Settle actual rebates after year-end close. Edits actual rebate % and bonus % to reconcile invoice discount and net prices.</p>
+      </div>
+      <div class="process-card se-corn">
+        <span class="badge badge-amber">SE · Corn</span>
+        <h3>Seeds Corn Settlement</h3>
+        <p>Seeds-specific process scoped to the <strong>CRN</strong> crop. Handles base/additional discounts per unit and delivers a final net price for corn products.</p>
+      </div>
+    </div>
+    <figure style="margin: 24px 0; text-align: center;">
+      <img src="Home_Page_Process.png"
+           alt="SalesPlanLauncher home page showing the three process options: Sales Plan, Rebate Plan and Rebate Settlement"
+           style="max-width: 100%; border: 1px solid #DEE2E6; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.10);">
+      <figcaption style="font-size: 11px; color: #495057; margin-top: 8px;">Figure 1: SalesPlanLauncher home page - the three CP processes available to NL users (Sales Plan, Rebate Plan, Rebate Settlement)</figcaption>
+    </figure>
+
+    <div class="info-box tip" style="margin-top:20px;">
+      <strong>📌 Key Business Outcome</strong>
+      All four processes operate on the <code>SPItemSummary__c</code> object (SOQL: <code>SELECT … FROM SPItemSummary__c WHERE SPPlan__c = :spId</code>), providing a consistent product-line view per sales plan. BNL-prefix formula fields (e.g. <code>BNL_NetPrice1__c</code> through <code>BNL_NetPrice7__c</code>) deliver Benelux-specific calculated net prices that cascade through each discount tier.
+    </div>
+  </div>
+
+  <!-- ── 3. ARCHITECTURE ── -->
+  <div class="section" id="architecture">
+    <div class="section-title"><div class="icon">🏗</div>2 · Component Architecture &amp; Data Flow</div>
+
+    <h3>2.1 Component Hierarchy</h3>
+    <p>The launcher uses a three-layer Aura component structure:</p>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>Layer</th><th>Component</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td>Shell</td><td><code>c:SalesPlanLauncher</code></td><td>Hosts <code>SalesPlan</code> (main 8-col) and <code>SalesPlanContext</code> (detail 4-col) in an SLDS grid.</td></tr>
+          <tr><td>Container</td><td><code>c:SalesPlan</code></td><td>Year/Process dropdowns, snapshot &amp; lock icons. Apex controller: <code>SalesPlan_Ctrl</code>. Dynamically creates child components from metadata.</td></tr>
+          <tr><td>Data/Context</td><td><code>c:SalesPlanContext</code></td><td>Slides in when a row is selected. Shows phasing history, yearly trends, comments panels.</td></tr>
+          <tr><td>Child (dynamic)</td><td><code>c:SalesPlanProducts</code></td><td>Renders the datatable grid. Created at runtime; columns and data passed from metadata config.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.2 End-to-End Data Flow</h3>
+    <p>The diagram below traces the full user journey from account page load to rendered grid:</p>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-box user">User opens <br>Account page<div class="sub">SalesPlanLauncher init</div></div>
+        <div class="flow-label">Aura <code>init</code> handler</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box apex">SalesPlan_Ctrl<br><code>loadSpOptions</code><div class="sub">SOQL: SP_Plan__c</div></div>
+        <div class="flow-label">Returns plan list + BU map</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box user">User selects<br><em>Year 2026 – CP</em><div class="sub">onSalesPlanSection</div></div>
+        <div class="flow-label">JS filters sections by BU &amp; crop</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box meta">SalesPlanConfig__mdt<br>SOQL filtered by<br><code>Country__c='NL'</code><div class="sub">Returns 3–4 options</div></div>
+        <div class="flow-label">Process dropdown populated</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box user">User selects<br>Process<div class="sub">handleChange</div></div>
+        <div class="flow-label">getChildComponent()</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box apex">SalesPlan_Ctrl<br><code>getProducts</code><div class="sub">+ setConfigValues</div></div>
+        <div class="flow-label">Reads metadata, builds SOQL</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box soql">SOQL:<br>SPItemSummary__c<div class="sub">WHERE SPPlan__c=:spId</div></div>
+        <div class="flow-label">Returns product line items</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box render">c:SalesPlanProducts<br>renders datatable<div class="sub">Columns from metadata JSON</div></div>
+        <div class="flow-label">User sees grid</div>
+      </div>
+    </div>
+
+    <h3>2.3 Key JavaScript Callbacks</h3>
+    <p>The Aura framework uses <strong>callback-based server calls</strong> via <code>$A.enqueueAction</code>. The core JS flow in <code>SalesPlanHelper.js</code>:</p>
+    <div class="soql-block">
+      <span class="cmt">// 1. On init - fetch available Sales Plans for the account</span><br>
+      <span class="kw">var</span> action = component.get(<span class="val">"c.loadSpOptions"</span>);<br>
+      action.setParams({ accountId: component.get(<span class="val">"v.recordId"</span>) });<br>
+      action.setCallback(this, <span class="kw">function</span>(response) {<br>
+      &nbsp;&nbsp;<span class="cmt">// Populates SPOptions dropdown &amp; cbxMap (key="planId", value="sapId_BU_year_season_currency_planType_...")</span><br>
+      &nbsp;&nbsp;<span class="cmt">// Auto-selects if only 1 plan or label starts with res.default</span><br>
+      });<br>
+      <br>
+      <span class="cmt">// 2. On plan selection - filter sections by BU, crop &amp; planType</span><br>
+      <span class="kw">var</span> cbxMap = component.get(<span class="val">"v.cbxMap"</span>)[SPPlanId]; <span class="cmt">// e.g. "SAP_CP_2026_S1_EUR_Standard_..."</span><br>
+      <span class="kw">var</span> BU = cbxMap.split(<span class="val">"_"</span>)[1]; <span class="cmt">// index 1 = BU</span><br>
+      <span class="kw">var</span> crop = cbxMap.split(<span class="val">"_"</span>)[8]; <span class="cmt">// index 8 = crop code (e.g. "CRN" or "null")</span><br>
+      spSections = spSections.filter(sec =&gt; sec.crop === crop); <span class="cmt">// NL SE Corn filtered here</span><br>
+      <br>
+      <span class="cmt">// 3. $A.createComponent - builds child SalesPlanProducts with attrs from metadata JSON</span>
+    </div>
+  </div>
+
+  <!-- ── 4. CONFIG MECHANISM ── -->
+  <div class="section" id="config-mechanism">
+    <div class="section-title"><div class="icon">⚙️</div>3 · NL Configuration Mechanism</div>
+    <p>
+      All NL-specific behaviour lives in <strong>Custom Metadata records</strong> of type <code>SalesPlanConfig__mdt</code>.
+      The Apex controller queries these records filtered by <code>Country__c = 'NL'</code>, <code>ProcessLevel__c</code>, and optionally <code>SP_PlanType__c</code>.
+    </p>
+
+    <div class="soql-block">
+      <span class="kw">SELECT</span> <span class="fld">Id, DeveloperName, Process__c, Process_Name__c, BU__c, Crop__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ChildCmp__c, ChildCmpAtt__c, PlanType__c, SPOwner__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;KPISummaryConfiq__c, Tooltips__c, ProcessLevel__c, TerritoryLevel__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AllowSPLock__c, SnapshotAvailability__c</span><br>
+      <span class="kw">FROM</span> <span class="obj">SalesPlanConfig__mdt</span><br>
+      <span class="kw">WHERE</span> <span class="fld">ProcessLevel__c</span> = :<span class="val">pLevel</span> <span class="cmt">-- e.g. 'Channel'</span><br>
+      <span class="kw">AND</span> &nbsp;<span class="fld">Country__c</span> = :<span class="val">aCountry</span> <span class="cmt">-- = 'NL'</span><br>
+      <span class="kw">AND</span> &nbsp;(<span class="fld">SP_PlanType__c</span> = <span class="kw">null</span> <span class="kw">OR</span> <span class="fld">SP_PlanType__c</span> = :<span class="val">planTypes</span>)<br>
+      <span class="kw">WITH SECURITY_ENFORCED</span><br>
+      <span class="kw">ORDER BY</span> <span class="fld">Process__c, DeveloperName</span>
+    </div>
+
+    <h3>NL Config Records Summary</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>DeveloperName</th><th>Label</th><th>BU</th><th>Crop</th><th>Process Code</th><th>Process Name</th><th>SP Owner Only?</th><th>Level</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>NL_CP_Account_SP01</code></td>
+          <td>NL.CP.Account Phasing</td>
+          <td>CP</td><td>N/A</td><td><code>SP01</code></td><td>Sales Plan</td>
+          <td><span class="pill pill-no">No</span></td>
+          <td>Channel</td>
+        </tr>
+        <tr>
+          <td><code>NL_CP_Account_SP03</code></td>
+          <td>NL.CP.Account Pricing</td>
+          <td>CP</td><td>N/A</td><td><code>SP03</code></td><td>Rebate Plan</td>
+          <td><span class="pill pill-yes">Yes</span></td>
+          <td>Channel</td>
+        </tr>
+        <tr>
+          <td><code>NL_CP_Account_SP03b</code></td>
+          <td>NL.CP.Rebate.Settlement</td>
+          <td>CP</td><td>N/A</td><td><code>SP03</code></td><td>Rebate Settlement</td>
+          <td><span class="pill pill-yes">Yes</span></td>
+          <td>Channel</td>
+        </tr>
+        <tr>
+          <td><code>NL_SE_Corn_Account_SP01</code></td>
+          <td>NL.SE.Corn.Settlement</td>
+          <td>SE</td><td>CRN</td><td>SP01</td><td>Seeds Settlement</td>
+          <td><span class="pill pill-no">No</span></td>
+          <td>Channel</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warn">
+      <strong>⚠️ SP Owner Restriction</strong>
+      The <strong>Rebate Plan</strong> and <strong>Rebate Settlement</strong> processes have <code>SPOwner__c = true</code> in metadata. This means they only appear in the Process dropdown for users who are the <em>Sales Plan Owner</em> (or Admins / Policy Committee members). Regular sales reps will only see the Sales Plan process.
+    </div>
+
+    <div class="info-box note">
+      <strong>ℹ️ White-Label Product Filtering</strong>
+      Across all processes, products with <code>SPPrice__r.Linked_StdPrice__r.WhiteLabel__c = true</code> are filtered out unless the user is the SP Owner or a member of the Account Team (ATM). This is enforced in Apex in <code>SalesPlan_Ctrl.getProducts()</code>.
+    </div>
+  </div>
+
+  <!-- ── 5. SP01 - SALES PLAN ── -->
+  <div class="section" id="sp01">
+    <div class="section-title"><div class="icon" style="background:var(--syngenta-green);">📊</div>4 · Sales Plan - NL.CP.Account Phasing (SP01)</div>
+    <p>
+      <strong>Purpose:</strong> The primary annual sales planning screen. Sales representatives enter a <em>Customer Forecast</em>, update confirmed quantities, manage open orders, and track beginning/end inventory positions.
+      Two prior years of actuals (PY and PPY) are displayed for context.
+    </p>
+    <p><strong>Object:</strong> <code>SPItemSummary__c</code> &nbsp;|&nbsp; <strong>Filter:</strong> <code>WHERE SPPlan__c = :spId</code> &nbsp;|&nbsp; <strong>Sort:</strong> <code>ORDER BY Prod_LocalDesc__c</code></p>
+
+    <h3>SOQL (core product data)</h3>
+    <div class="soql-block">
+      <span class="kw">SELECT</span> <span class="fld">Id, Prod_Code__c, Prod_LocalDesc__c, UoM__c, Portfolio__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; isDummy__c, IsVisible__c, isEditable__c, Comments__c, PhasComm__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BaseQty01__c,</span> <span class="cmt">-- Customer Forecast (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">YTDSales__c,</span> <span class="cmt">-- Actual Quantity YTD</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">CYPlanQty__c,</span> <span class="cmt">-- Updated Qty (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">OpenOrderQty__c, BegInvCalc__c, EndInv__c, ConsumerQty__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BNL_NetPrice5__c, BNL_NetPrice6__c, BNL_NetPrice7__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BNL_2xNetTurnover__c, BNL_3xNetTurnover__c, BNL_4xNetTurnover__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PYActuals__r.YTDSales__c, PY2Actuals__r.YTDSales__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PrevSP__r.BegInvCalc__c, PrevSP__r.CYPlanQty__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Percent1__c … Percent15__c, Amount1__c … Amount15__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (SELECT … FROM SPPriceHistory_del__r ORDER BY TrackField__c, StartDate__c)</span><br>
+      <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      <span class="kw">WHERE</span> <span class="fld">SPPlan__c</span> = :<span class="val">spId</span>
+    </div>
+
+    <figure style="margin: 24px 0; text-align: center;">
+      <img src="sp01-grid.png"
+           alt="SP01 Sales Plan grid showing product rows with customer forecast, YTD sales, plan quantities and inventory columns"
+           style="max-width: 100%; border: 1px solid #DEE2E6; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.10);">
+      <figcaption style="font-size: 11px; color: #495057; margin-top: 8px;">Figure 2: SP01 Sales Plan grid - NL CP account phasing view with customer forecast, actuals and inventory columns</figcaption>
+    </figure>
+
+    <h3>Column Definitions</h3>
+    <p>Filters available: <strong>Lead Active Ingredient</strong> · <strong>Product Category</strong> · <strong>Active (SPPrice)</strong></p>
+    <table class="data-table">
+      <thead>
+        <tr><th>Column Label</th><th>Field / Source</th><th>Editable</th><th>Business Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Product Code</td><td class="field">Prod_Code__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>SAP product article number (Artikelnummer)</td></tr>
+        <tr><td>Product</td><td class="field">Prod_LocalDesc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Local product description; links to the SPItemSummary record. Orange warning dot if internal or external comments exist.</td></tr>
+        <tr><td>PPY Beg. Inv.</td><td class="field">PrevSP__r.PrevSP__r.BegInvCalc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Beginning inventory two seasons ago (collapsable column)</td></tr>
+        <tr><td>PPY Act. Qty.</td><td class="field">PY2Actuals__r.YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Year-to-date sales quantity from the prior-prior-year actuals record</td></tr>
+        <tr><td>PPY Consumption</td><td class="field">PrevSP__r.PrevSP__r.ConsumerQty__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Consumer (end-market) quantity two seasons ago (collapsable)</td></tr>
+        <tr><td>PY Beg. Inv.</td><td class="field">PrevSP__r.BegInvCalc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Beginning inventory from the prior-year Sales Plan (collapsable)</td></tr>
+        <tr><td>PY Act. Qty.</td><td class="field">PYActuals__r.YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>YTD actual sales quantity for prior year</td></tr>
+        <tr><td>PY Consumption</td><td class="field">PrevSP__r.ConsumerQty__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Consumer quantity from prior-year plan (collapsable)</td></tr>
+        <tr><td>Customer Forecast</td><td class="field">BaseQty01__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>The volume the customer commits to buying. Primary editable input for the sales team.</td></tr>
+        <tr><td>Act. Qty.</td><td class="field">YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Current-year actual invoiced quantity (SAP-sourced, read-only)</td></tr>
+        <tr><td>Updated Qty.</td><td class="field">CYPlanQty__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Sales rep's updated/confirmed plan quantity for the current year</td></tr>
+        <tr><td>Open Order Qty.</td><td class="field">OpenOrderQty__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Undelivered open order quantity (SAP feed, read-only)</td></tr>
+        <tr><td>Beg. Inv.</td><td class="field">BegInvCalc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Calculated beginning inventory for the current season (formula field)</td></tr>
+        <tr><td>End Year Inv.</td><td class="field">EndInv__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Editable projected end-of-year inventory. Used in <em>demand vs. supply</em> balancing (collapsable).</td></tr>
+        <tr><td>Consumption (Consumed Qty)</td><td class="field">ConsumerQty__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Farmer/end-user consumption quantity (collapsable). Sourced from third-party consumption data.</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Context Panel (slide-in on row click)</h4>
+    <p>Components: <code>c:SalesPlanContext_BasicHeader</code> · <code>c:SalesPlanContext_YearlyTrend</code> · <code>c:SalesPlanComments</code> (Internal) · <code>c:SalesPlanComments</code> (External)</p>
+    <p>The YearlyTrend panel shows a 3-year comparison of: <strong>Consumption</strong> · <strong>Beg. Inv.</strong> · <strong>Actual Qty</strong> · <strong>Updated Qty</strong> · <strong>Open Order</strong> · <strong>End Year Inv.</strong></p>
+
+    <div class="info-box tip">
+      <strong>💡 Non-Zero Filter</strong>
+      The <code>showNonZero: "true"</code> flag with <code>nonZeroFields: ["customValidation"]</code> means the grid defaults to hiding rows where all quantity-type fields equal zero, keeping the view clean for large product portfolios.
+    </div>
+  </div>
+
+  <!-- ── 6. SP03 - REBATE PLAN ── -->
+  <div class="section" id="sp03">
+    <div class="section-title"><div class="icon" style="background:var(--accent-blue);">💰</div>5 · Rebate Plan - NL.CP.Account Pricing (SP03)</div>
+    <p>
+      <strong>Purpose:</strong> Define the agreed commercial pricing structure per product per customer for the upcoming season. The user sets a <em>Rebate %</em> and <em>Bonus %</em>, which automatically cascade to calculate <strong>Net Price 1</strong> and <strong>Net Price 2</strong> via BNL formula fields.
+      Optional group-level pricing is supported via parent/child hierarchy.
+    </p>
+    <p><strong>Object:</strong> <code>SPItemSummary__c</code> &nbsp;|&nbsp; <strong>Rollup data (secondary SOQL):</strong> <code>WHERE ParentPlan__c = :salesPlanId</code> (for group-level aggregates)</p>
+    <p><strong>Restriction:</strong> <code>SPOwner__c = true</code> - visible only to the Sales Plan Owner, Admins, and Policy Committee users.</p>
+
+    <h3>SOQL (main product data + rollup)</h3>
+    <div class="soql-block">
+      <span class="kw">SELECT</span> <span class="fld">Id, Prod_Code__c, Prod_LocalDesc__c, UoM__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BNL_NetPrice1__c, BNL_NetPrice2__c, BNL_PriceChange__c, BNL_ActPriceChange__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BNL_AddRebatesPerUnit__c, ListPrice__c, CYBaseQty__c, YTDSales__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Percent1__c,</span> <span class="cmt">-- Rebate % (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Percent2__c,</span> <span class="cmt">-- Bonus % (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Amount13__c,</span> <span class="cmt">-- Add. Rebates EUR (editable for non-parent rows)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">CustomText1__c,</span> <span class="cmt">-- External comment field</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">PrevSP__r.BNL_NetPrice3__c, PrevSP__r.BNL_NetPrice4__c,</span> <span class="cmt">-- PY net prices</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">ParentSPI__r.Percent1__c, ParentSPI__r.Percent2__c, ParentSPI__r.Percent7__c</span> <span class="cmt">-- parent rebates</span><br>
+      <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      <span class="kw">WHERE</span> <span class="fld">SPPlan__c</span> = :<span class="val">spId</span><br>
+      <br>
+      <span class="cmt">-- Rollup (group aggregates) via getRollupData():</span><br>
+      <span class="kw">SELECT</span> <span class="fld">Prod_Code__c, YTDSales__c, PYActuals__r.YTDSales__c, Amount13__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PrevSP__r.Amount5__c, CYBaseQty__c</span><br>
+      <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      <span class="kw">WHERE</span> <span class="fld">ParentPlan__c</span> = :<span class="val">salesPlanId</span>
+    </div>
+
+    <figure style="margin: 24px 0; text-align: center;">
+      <img src="sp03-rebate.png"
+           alt="SP03 Rebate Plan grid showing product rows with list price, rebate %, bonus % and calculated net price columns"
+           style="max-width: 100%; border: 1px solid #DEE2E6; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.10);">
+      <figcaption style="font-size: 11px; color: #495057; margin-top: 8px;">Figure 3: SP03 Rebate Plan grid - NL CP account pricing view with rebate %, bonus % and net price chain columns</figcaption>
+    </figure>
+
+    <h3>Column Definitions</h3>
+    <p>Visible columns vary for parent rows (group leader) vs. child rows (individual account). <em>Grp</em> prefix = shown only for parent rows.</p>
+    <table class="data-table">
+      <thead>
+        <tr><th>Column Label</th><th>Field / Source</th><th>Editable</th><th>Business Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Product Name</td><td class="field">Prod_LocalDesc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Linked product name. Warning dot if <code>CustomText1__c</code> (external comment) is populated.</td></tr>
+        <tr><td>Volumes PY</td><td class="field">PYActuals__r.YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Prior-year actual invoiced volume for the account.</td></tr>
+        <tr><td>Grp Volumes PY</td><td class="field">ActQtyPY (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Aggregated PY volume across all accounts in the group. Visible for parent rows only.</td></tr>
+        <tr><td>Volumes CY</td><td class="field">YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Current-year YTD invoiced volume.</td></tr>
+        <tr><td>Grp Volumes CY</td><td class="field">ActQty (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Aggregated CY volume for the group. Visible for parent rows only.</td></tr>
+        <tr><td>Customer Forecast</td><td class="field">CYBaseQty__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Volume confirmed in the Sales Plan (SP01). Read-only here - update in Sales Plan process.</td></tr>
+        <tr><td>Grp Customer Forecast</td><td class="field">CusForecast (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Aggregated forecast from SP01 for the group hierarchy.</td></tr>
+        <tr><td>List Price</td><td class="field">ListPrice__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Published list price in EUR per unit (from SP_Price__c). Base for all discount calculations.</td></tr>
+        <tr><td>Rebate %</td><td class="field">Percent1__c</td><td class="editable"><span class="pill pill-yes">Yes ✦</span></td><td>On-invoice rebate percentage. Drives <code>BNL_NetPrice1__c = ListPrice × (1 − Rebate%)</code>. Propagated to child rows when edited at group level.</td></tr>
+        <tr><td>Net Price 1</td><td class="field">BNL_NetPrice1__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>List Price minus Rebate. Formula: <code>ListPrice__c × (1 − Percent1__c)</code></td></tr>
+        <tr><td>Bonus %</td><td class="field">Percent2__c</td><td class="editable"><span class="pill pill-yes">Yes ✦</span></td><td>Off-invoice bonus percentage. Drives <code>BNL_NetPrice2__c</code>. Propagated to children at group level.</td></tr>
+        <tr><td>Net Price 2</td><td class="field">BNL_NetPrice2__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>Net Price 1 minus Bonus. Formula: <code>BNL_NetPrice1__c × (1 − Percent2__c)</code></td></tr>
+        <tr><td>PY Price</td><td class="field">PrevSP__r.BNL_NetPrice4__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Net Price 4 (final settled net price) from the prior-year Sales Plan record.</td></tr>
+        <tr><td>Price Change</td><td class="field">BNL_PriceChange__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>Year-on-year price change %: <code>(NetPrice2 − PYNetPrice4) / PYNetPrice4</code></td></tr>
+        <tr><td>Tgt Price Inc %</td><td class="field">SPPrice__r.TargetPriceInc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Target price increase set at portfolio/product level (from SP_Price__c).</td></tr>
+        <tr><td>Add. Rebates</td><td class="field">Amount13__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Additional off-invoice rebates in EUR for individual (non-parent) accounts.</td></tr>
+        <tr><td>Grp Add. Rebate</td><td class="field">AddReb (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Aggregated additional rebates for the group. Visible for parent rows only.</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:var(--gray-700);">✦ <em>When edited on a parent row, the value propagates down to all child (account) rows in the group via the </em><code>propagate:"#isParent#==true"</code><em> column attribute.</em></p>
+  </div>
+
+  <!-- ── 7. SP03b - REBATE SETTLEMENT ── -->
+  <div class="section" id="sp03b">
+    <div class="section-title"><div class="icon" style="background:var(--accent-purple);">🧾</div>6 · Rebate Settlement - NL.CP.Rebate.Settlement (SP03b)</div>
+    <p>
+      <strong>Purpose:</strong> End-of-season reconciliation of actual commercial terms. Where SP03 sets the <em>planned</em> net prices, SP03b captures the <em>actual</em> achieved rebate and bonus to derive final settled net prices (Net Price 3 through Net Price 7).
+      Additional group-level rebates and total on-invoice discounts are calculated and visible in a rich side panel.
+    </p>
+    <p><strong>Process Code:</strong> <code>SP03</code> (shares process code with Rebate Plan, differentiated by DeveloperName suffix <em>b</em>)</p>
+    <p><strong>Restriction:</strong> SP Owner only (same as Rebate Plan).</p>
+
+    <h3>Key Editable Fields</h3>
+    <table class="data-table">
+      <thead><tr><th>Field</th><th>Label</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td class="field">Percent3__c</td><td>Act Rebate %</td><td>Actual achieved on-invoice rebate % (settlement value; may differ from planned Percent1)</td></tr>
+        <tr><td class="field">Percent4__c</td><td>Act Bonus %</td><td>Actual achieved bonus % (off-invoice; settlement value)</td></tr>
+        <tr><td class="field">Amount5__c</td><td>Add. Rebates</td><td>Actual additional off-invoice rebates in EUR for individual accounts</td></tr>
+        <tr><td class="field">Percent7__c</td><td>Group Rebate</td><td>Group-level retroactive rebate % applied after hitting volume thresholds</td></tr>
+      </tbody>
+    </table>
+
+    <figure style="margin: 24px 0; text-align: center;">
+      <img src="sp03-rebate-settlement.png"
+           alt="SP03b Rebate Settlement grid showing actual rebate %, bonus %, additional rebates and settled net price columns"
+           style="max-width: 100%; border: 1px solid #DEE2E6; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.10);">
+      <figcaption style="font-size: 11px; color: #495057; margin-top: 8px;">Figure 4: SP03b Rebate Settlement grid - NL CP end-of-season reconciliation with actual rebate %, bonus % and settled net price columns</figcaption>
+    </figure>
+
+    <h3>Column Definitions (Settlement Grid)</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Column Label</th><th>Field / Source</th><th>Editable</th><th>Business Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Product Name</td><td class="field">Prod_LocalDesc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Warning dot if <code>CustomText2__c</code> (settlement comment) is populated.</td></tr>
+        <tr><td>Grp Volume PY</td><td class="field">ActQtyPY (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Group prior-year actual volume. Parent rows only.</td></tr>
+        <tr><td>Act Qty.</td><td class="field">YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Current-year actual invoiced quantity (SAP-sourced).</td></tr>
+        <tr><td>Grp Act Qty.</td><td class="field">ActQty (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Group aggregated current-year actuals. Parent rows only.</td></tr>
+        <tr><td>List Price</td><td class="field">ListPrice__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Published list price in EUR (starting point for all discount chain calculations).</td></tr>
+        <tr><td>Act Rebate %</td><td class="field">Percent3__c</td><td class="editable"><span class="pill pill-yes">Yes ✦</span></td><td>Actual on-invoice rebate % for settlement. Drives Net Price 3.</td></tr>
+        <tr><td>Net Price 3</td><td class="field">BNL_NetPrice3__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>ListPrice × (1 − Percent3__c)</code></td></tr>
+        <tr><td>Act Bonus %</td><td class="field">Percent4__c</td><td class="editable"><span class="pill pill-yes">Yes ✦</span></td><td>Actual bonus % for settlement. Drives Net Price 4.</td></tr>
+        <tr><td>Net Price 4</td><td class="field">BNL_NetPrice4__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>BNL_NetPrice3__c × (1 − Percent4__c)</code></td></tr>
+        <tr><td>PY Price</td><td class="field">PrevSP__r.BNL_NetPrice4__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Prior-year Net Price 4 for year-on-year comparison.</td></tr>
+        <tr><td>Act Price Change</td><td class="field">BNL_ActPriceChange__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>(NetPrice4 − PY_NetPrice4) / PY_NetPrice4</code> - actual YoY price movement.</td></tr>
+        <tr><td>Tgt Price Inc %</td><td class="field">SPPrice__r.TargetPriceInc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Target set at product level for reference.</td></tr>
+        <tr><td>Add. Rebates</td><td class="field">Amount5__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Actual additional rebates in EUR (individual account row only).</td></tr>
+        <tr><td>Grp Add. Rebates</td><td class="field">AddRebates (rollup)</td><td class="editable"><span class="pill pill-no">No</span></td><td>Sum of additional rebates across group. Parent rows only.</td></tr>
+        <tr><td>Net Price 5</td><td class="field">BNL_NetPrice5__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>BNL_NetPrice4__c − (Amount5__c / ActQty)</code> - net price after additional off-invoice rebates.</td></tr>
+        <tr><td>Total on Invoice Discount</td><td class="field">TotalDiscount__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>Total actual on-invoice discount value in EUR. Individual rows.</td></tr>
+        <tr><td>Net Price 6</td><td class="field">BNL_NetPrice6__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>Net Price 5 after on-invoice discount adjustment (includes retroactive components).</td></tr>
+        <tr><td>Group Rebate</td><td class="field">Percent7__c</td><td class="editable"><span class="pill pill-yes">Yes ✦</span></td><td>Retroactive group rebate % applied at the end of the commercial year based on total group volume.</td></tr>
+        <tr><td>Net Price 7</td><td class="field">BNL_NetPrice7__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td>Final net price after all discounts including group rebate. <strong>This is the definitive settled price.</strong></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:var(--gray-700);">✦ <em>Editable on parent rows; value propagates to children via </em><code>propagate:"#isParent#==true"</code>.</p>
+
+    <h4>Context Panel (slide-in)</h4>
+    <p>Components: <code>c:SalesPlanContext_BasicHeader</code> · <code>c:SalesPlanContext_YearlyTrend</code> (3-yr comparison) · <code>c:SalesPlanComments</code> (Rebate Settlement External, <code>CustomText2__c</code>) · <code>c:SalesPlanComments</code> (Rebate Plan External, <code>CustomText1__c</code>, read-only in this view)</p>
+  </div>
+
+  <!-- ── 8. SE CORN ── -->
+  <div class="section" id="se-corn">
+    <div class="section-title"><div class="icon" style="background:var(--accent-amber);">🌽</div>7 · Seeds Corn Settlement - NL.SE.Corn.Settlement</div>
+    <p>
+      <strong>Purpose:</strong> Seeds-specific pricing and settlement screen for <strong>Corn (CRN)</strong> crop products in the Netherlands. Unlike the CP processes, this screen uses a <em>volume-tiered discount model</em> - a base discount per unit plus an additional discount based on a qualifying quantity threshold.
+    </p>
+    <p><strong>Object:</strong> <code>SPItemSummary__c</code> &nbsp;|&nbsp; <strong>Filter:</strong> <code>WHERE SPPlan__c = :spId</code> &nbsp;|&nbsp; <strong>BU:</strong> SE &nbsp;|&nbsp; <strong>Crop:</strong> CRN</p>
+    <p><strong>Non-Zero Filter:</strong> Only shows rows where <code>YTDDelivered__c &gt; 0</code> (rows without deliveries are hidden by default).</p>
+
+    <h3>SOQL (core fields)</h3>
+    <div class="soql-block">
+      <span class="kw">SELECT</span> <span class="fld">Id, Prod_Code__c, Prod_LocalDesc__c, UoM__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ListPrice__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; YTDSales__c,</span> <span class="cmt">-- CY Act Qty (invoiced)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">YTDDelivered__c,</span> <span class="cmt">-- CY Delivered Qty (from SAP)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">YTDReturnedQty__c,</span> <span class="cmt">-- CY Returns Qty</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Amount3__c,</span> <span class="cmt">-- Base Discount per unit (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">BNL_BaseNetPrice__c,</span> <span class="cmt">-- ListPrice − Amount3</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Amount4__c,</span> <span class="cmt">-- Qty for Additional Discount threshold (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Amount5__c,</span> <span class="cmt">-- Additional Discount per unit (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">Amount6__c,</span> <span class="cmt">-- Other Discount (editable)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">BNL_FinalNetPrice__c,</span> <span class="cmt">-- Final Net Price (formula)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">BNL_TotalDiscPerUnit__c,</span> <span class="cmt">-- Total Discount per unit (formula)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span class="fld">BNL_FinalNetSales__c, ListPriceTurnover__c</span> <span class="cmt">-- turnover fields</span><br>
+      <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      <span class="kw">WHERE</span> <span class="fld">SPPlan__c</span> = :<span class="val">spId</span>
+    </div>
+
+    <h3>Column Definitions</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Column Label</th><th>Field / Source</th><th>Editable</th><th>Business Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Product Name</td><td class="field">Prod_LocalDesc__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Linked product. Warning dot if <code>Comments__c</code> populated.</td></tr>
+        <tr><td>Product Code</td><td class="field">Prod_Code__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>SAP article number.</td></tr>
+        <tr><td>CY Act Qty.</td><td class="field">YTDSales__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Current-year actual invoiced quantity from SAP.</td></tr>
+        <tr><td>List Price</td><td class="field">ListPrice__c</td><td class="editable"><span class="pill pill-no">No</span></td><td>Published Seeds list price in EUR per unit.</td></tr>
+        <tr><td>Base Discount per unit</td><td class="field">Amount3__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Standard base discount applied per unit (EUR). Entered by the settlement coordinator.</td></tr>
+        <tr><td>Base Net Price</td><td class="field">BNL_BaseNetPrice__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>ListPrice__c − Amount3__c</code></td></tr>
+        <tr><td>Qty for Additional discount</td><td class="field">Amount4__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Qualifying volume threshold for additional discount (e.g. if delivered &gt; 100 units, additional discount applies).</td></tr>
+        <tr><td>Additional Discount per unit</td><td class="field">Amount5__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Extra discount per unit (EUR) applied when <code>YTDDelivered__c ≥ Amount4__c</code>.</td></tr>
+        <tr><td>Other Discount</td><td class="field">Amount6__c</td><td class="editable"><span class="pill pill-yes">Yes</span></td><td>Any other commercial discounts (special arrangements, campaign discounts) in EUR.</td></tr>
+        <tr><td>Final Net Price</td><td class="field">BNL_FinalNetPrice__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>BNL_BaseNetPrice − Amount5__c − Amount6__c</code> - the definitive settled unit price for the Corn product.</td></tr>
+        <tr><td>Total discount per unit</td><td class="field">BNL_TotalDiscPerUnit__c</td><td class="editable"><span class="pill pill-calc">Calc</span></td><td><code>Amount3__c + Amount5__c + Amount6__c</code> - total EUR discount stacked per unit.</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Context Panel (slide-in)</h4>
+    <p>Components: <code>c:SalesPlanContext_BasicHeader</code> · <code>c:SalesPlanContext_YearlyTrend</code> with 3-year context for: <strong>CY Delivered Qty</strong> · <strong>CY Returns Qty</strong> · <strong>Final Net Sales</strong> · <strong>CY Actual Value</strong> · <strong>Final Net Price</strong></p>
+  </div>
+
+  <!-- ── 9. BNL PRICE CHAIN ── -->
+  <div class="section" id="bnl-chain">
+    <div class="section-title"><div class="icon">🔗</div>8 · BNL Price Chain - Calculated Fields Explained</div>
+    <p>
+      Syngenta Netherlands uses a multi-tier price cascade unique to the Benelux region. The <code>BNL_</code> prefixed formula fields on <code>SPItemSummary__c</code> implement this cascade. Here is the complete chain for the <strong>CP processes</strong>:
+    </p>
+
+    <h3>CP Rebate Plan (SP03) - Planned Price Chain</h3>
+    <div class="price-chain">
+      <div class="price-node">List Price<div class="price-sub">ListPrice__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Rebate %<div class="price-sub">Percent1__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 1<div class="price-sub">BNL_NetPrice1__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Bonus %<div class="price-sub">Percent2__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 2<div class="price-sub">BNL_NetPrice2__c</div></div>
+    </div>
+
+    <h3>CP Rebate Settlement (SP03b) - Actual Settlement Price Chain</h3>
+    <div class="price-chain">
+      <div class="price-node">List Price<div class="price-sub">ListPrice__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Act Rebate %<div class="price-sub">Percent3__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 3<div class="price-sub">BNL_NetPrice3__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Act Bonus %<div class="price-sub">Percent4__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 4<div class="price-sub">BNL_NetPrice4__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Add. Rebates<div class="price-sub">Amount5__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 5<div class="price-sub">BNL_NetPrice5__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">On Inv Disc<div class="price-sub">TotalDiscount__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Net Price 6<div class="price-sub">BNL_NetPrice6__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Group Rebate %<div class="price-sub">Percent7__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result" style="background:#004D23;color:#fff;">Net Price 7<div class="price-sub" style="color:#ccc;">BNL_NetPrice7__c</div></div>
+    </div>
+
+    <h3>SE Seeds Corn - Discount Chain</h3>
+    <div class="price-chain">
+      <div class="price-node">List Price<div class="price-sub">ListPrice__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Base Disc/unit<div class="price-sub">Amount3__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result">Base Net Price<div class="price-sub">BNL_BaseNetPrice__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Add. Disc/unit<div class="price-sub">Amount5__c</div></div>
+      <div class="price-arrow">−</div>
+      <div class="price-node deduct">Other Disc<div class="price-sub">Amount6__c</div></div>
+      <div class="price-arrow">=</div>
+      <div class="price-node result" style="background:#004D23;color:#fff;">Final Net Price<div class="price-sub" style="color:#ccc;">BNL_FinalNetPrice__c</div></div>
+    </div>
+
+    <div class="info-box note" style="margin-top:20px;">
+      <strong>ℹ️ Turnover Fields</strong>
+      Turnover fields (<code>BNL_2xNetTurnover__c</code>, <code>BNL_3xNetTurnover__c</code>, <code>BNL_4xNetTurnover__c</code>) multiply Net Prices 2, 3 and 4 by the sold quantity to express revenue impact. These are used in KPI summary views and reports.
+    </div>
+  </div>
+
+  <!-- ── 10. ACCESS MODEL ── -->
+  <div class="section" id="access">
+    <div class="section-title"><div class="icon">🔒</div>9 · User Access &amp; Security Model</div>
+    <p>
+      The Apex method <code>getUserAccess(accountId, currentUser)</code> in <code>SalesPlan_Ctrl</code> evaluates permission sets and returns an access map.
+      This map gate-keeps both which processes are visible and whether fields are editable.
+    </p>
+    <table class="data-table">
+      <thead><tr><th>Access Role</th><th>Map Key</th><th>What it unlocks for NL</th></tr></thead>
+      <tbody>
+        <tr><td>Admin</td><td><code>isAdmin</code></td><td>All processes including SP Owner-only (SP03, SP03b). Can edit all fields. Sees VIP accounts.</td></tr>
+        <tr><td>SP Owner</td><td><code>isSpOwner</code></td><td>Full access to SP03 (Rebate Plan) and SP03b (Rebate Settlement). Can propagate group rebates.</td></tr>
+        <tr><td>Account Team Member (ATM)</td><td><code>isATM</code></td><td>Sees Sales Plan (SP01) and Seeds Corn. Can edit Customer Forecast, Updated Qty, End Inventory.</td></tr>
+        <tr><td>Data Provisioner</td><td><code>isDP</code></td><td>Can toggle the IBP (ovrLE) override switch on the plan header.</td></tr>
+        <tr><td>Policy Committee</td><td><code>isPolCom</code></td><td>Cross-BU visibility including SP Owner-only processes.</td></tr>
+        <tr><td>Super User</td><td><code>isSU</code></td><td>Full visibility across all accounts regardless of VIP flag.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warn">
+      <strong>⚠️ VIP Account Rule</strong>
+      Accounts flagged as <code>VIP__c = true</code> are only visible to SP Owners or Account Team Members (<code>isATM</code>). All other users (except Admins, Super Users, and Policy Committee) will see an empty plan list for VIP accounts.
+    </div>
+  </div>
+
+  <!-- ── 11. DATA DICTIONARY ── -->
+  <div class="section" id="dict">
+    <div class="section-title"><div class="icon">📖</div>10 · Data Dictionary - Key NL Fields</div>
+    <h4>Object: SPItemSummary__c (Sales Plan Item Summary)</h4>
+    <table class="data-table">
+      <thead>
+        <tr><th>Field API Name</th><th>Label</th><th>Type</th><th>Used In</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="field">Prod_Code__c</td><td>Product Code</td><td>Text</td><td>All</td><td>SAP article/product number (Artikelnummer)</td></tr>
+        <tr><td class="field">Prod_LocalDesc__c</td><td>Product (Local)</td><td>Text</td><td>All</td><td>Local language product description for NL</td></tr>
+        <tr><td class="field">UoM__c</td><td>Unit of Measure</td><td>Text</td><td>All</td><td>Packaging unit (e.g. L, KG, Unit)</td></tr>
+        <tr><td class="field">ListPrice__c</td><td>List Price</td><td>Currency (EUR)</td><td>SP03, SP03b, SE</td><td>Published list price per unit</td></tr>
+        <tr><td class="field">BaseQty01__c</td><td>Customer Forecast</td><td>Number</td><td>SP01</td><td>Volume committed by the customer for the plan year</td></tr>
+        <tr><td class="field">CYPlanQty__c</td><td>Updated Qty</td><td>Number</td><td>SP01</td><td>Sales rep updated plan quantity</td></tr>
+        <tr><td class="field">YTDSales__c</td><td>Act. Qty</td><td>Number</td><td>All</td><td>Year-to-date actual invoiced sales quantity (SAP)</td></tr>
+        <tr><td class="field">YTDDelivered__c</td><td>CY Delivered Qty</td><td>Number</td><td>SE Corn</td><td>Physical deliveries year-to-date (may differ from invoiced)</td></tr>
+        <tr><td class="field">YTDReturnedQty__c</td><td>CY Returns Qty</td><td>Number</td><td>SE Corn</td><td>Quantity returned to Syngenta in the current year</td></tr>
+        <tr><td class="field">OpenOrderQty__c</td><td>Open Order Qty</td><td>Number</td><td>SP01</td><td>Outstanding undelivered order quantity</td></tr>
+        <tr><td class="field">BegInvCalc__c</td><td>Beg. Inventory</td><td>Number</td><td>SP01</td><td>Calculated beginning inventory (formula)</td></tr>
+        <tr><td class="field">EndInv__c</td><td>End Year Inv.</td><td>Number</td><td>SP01</td><td>Projected end-of-season inventory (editable)</td></tr>
+        <tr><td class="field">ConsumerQty__c</td><td>Consumption</td><td>Number</td><td>SP01</td><td>End-market/farmer consumption quantity</td></tr>
+        <tr><td class="field">Percent1__c</td><td>Rebate %</td><td>Percent</td><td>SP03</td><td>On-invoice rebate % (planned)</td></tr>
+        <tr><td class="field">Percent2__c</td><td>Bonus %</td><td>Percent</td><td>SP03</td><td>Off-invoice bonus % (planned)</td></tr>
+        <tr><td class="field">Percent3__c</td><td>Act Rebate %</td><td>Percent</td><td>SP03b</td><td>Actual on-invoice rebate % (settlement)</td></tr>
+        <tr><td class="field">Percent4__c</td><td>Act Bonus %</td><td>Percent</td><td>SP03b</td><td>Actual off-invoice bonus % (settlement)</td></tr>
+        <tr><td class="field">Percent7__c</td><td>Group Rebate %</td><td>Percent</td><td>SP03b</td><td>Retroactive group rebate % applied post-close</td></tr>
+        <tr><td class="field">Amount5__c</td><td>Add. Rebates / Add. Disc/unit</td><td>Currency</td><td>SP03b, SE Corn</td><td>Additional off-invoice rebates (CP) or additional discount per unit (SE)</td></tr>
+        <tr><td class="field">Amount13__c</td><td>Add. Rebates</td><td>Currency</td><td>SP03</td><td>Additional off-invoice rebates in EUR (Rebate Plan, planned)</td></tr>
+        <tr><td class="field">Amount3__c</td><td>Base Discount/unit</td><td>Currency</td><td>SE Corn</td><td>Standard base discount per unit (EUR) for Seeds Corn</td></tr>
+        <tr><td class="field">Amount4__c</td><td>Qty for Add. Discount</td><td>Number</td><td>SE Corn</td><td>Volume threshold to qualify for additional discount</td></tr>
+        <tr><td class="field">Amount6__c</td><td>Other Discount</td><td>Currency</td><td>SE Corn</td><td>Miscellaneous commercial discounts</td></tr>
+        <tr><td class="field">BNL_NetPrice1__c</td><td>Net Price 1</td><td>Currency (EUR)</td><td>SP03</td><td>ListPrice × (1 − Percent1) - after planned rebate</td></tr>
+        <tr><td class="field">BNL_NetPrice2__c</td><td>Net Price 2</td><td>Currency (EUR)</td><td>SP03</td><td>NetPrice1 × (1 − Percent2) - after planned bonus</td></tr>
+        <tr><td class="field">BNL_NetPrice3__c</td><td>Net Price 3</td><td>Currency (EUR)</td><td>SP03b</td><td>ListPrice × (1 − Percent3) - after actual rebate</td></tr>
+        <tr><td class="field">BNL_NetPrice4__c</td><td>Net Price 4</td><td>Currency (EUR)</td><td>SP03b</td><td>NetPrice3 × (1 − Percent4) - after actual bonus</td></tr>
+        <tr><td class="field">BNL_NetPrice5__c</td><td>Net Price 5</td><td>Currency (EUR)</td><td>SP03b</td><td>NetPrice4 − Add. Rebates/unit - after additional rebates</td></tr>
+        <tr><td class="field">BNL_NetPrice6__c</td><td>Net Price 6</td><td>Currency (EUR)</td><td>SP03b</td><td>NetPrice5 − On-Invoice Discount - after total invoice discount</td></tr>
+        <tr><td class="field">BNL_NetPrice7__c</td><td>Net Price 7</td><td>Currency (EUR)</td><td>SP03b</td><td>NetPrice6 × (1 − Percent7) - <strong>final settled net price</strong></td></tr>
+        <tr><td class="field">BNL_PriceChange__c</td><td>Price Change</td><td>Percent</td><td>SP03</td><td>Planned YoY price change vs. prior-year Net Price 4</td></tr>
+        <tr><td class="field">BNL_ActPriceChange__c</td><td>Act Price Change</td><td>Percent</td><td>SP03b</td><td>Actual YoY price change vs. prior-year Net Price 4</td></tr>
+        <tr><td class="field">BNL_FinalPriceChange__c</td><td>Final Price Change</td><td>Percent</td><td>SP03b</td><td>Overall price movement from Net Price 7 vs. PY Net Price 7</td></tr>
+        <tr><td class="field">BNL_AddRebatesPerUnit__c</td><td>Add. Rebates/unit</td><td>Currency (EUR)</td><td>SP03, SP03b</td><td>Additional rebates expressed per sold unit (Amount13 or Amount5 ÷ ActQty)</td></tr>
+        <tr><td class="field">BNL_TotalOnInvDiscPerc__c</td><td>Total On Inv Disc %</td><td>Percent</td><td>SP03b</td><td>Total on-invoice discount as a % of list price</td></tr>
+        <tr><td class="field">TotalDiscount__c</td><td>Total on Inv. Discount</td><td>Currency (EUR)</td><td>SP03b</td><td>Total on-invoice discount value in EUR for settlement</td></tr>
+        <tr><td class="field">BNL_BaseNetPrice__c</td><td>Base Net Price</td><td>Currency (EUR)</td><td>SE Corn</td><td>ListPrice − Amount3 (Seeds Corn base net)</td></tr>
+        <tr><td class="field">BNL_FinalNetPrice__c</td><td>Final Net Price</td><td>Currency (EUR)</td><td>SE Corn</td><td>BaseNetPrice − Amount5 − Amount6 (Seeds Corn final)</td></tr>
+        <tr><td class="field">BNL_FinalNetSales__c</td><td>Final Net Sales</td><td>Currency (EUR)</td><td>SE Corn</td><td>FinalNetPrice × YTDDelivered - total revenue at final net price</td></tr>
+        <tr><td class="field">BNL_TotalDiscPerUnit__c</td><td>Total Disc/unit</td><td>Currency (EUR)</td><td>SE Corn</td><td>Amount3 + Amount5 + Amount6 - all discounts stacked per unit</td></tr>
+        <tr><td class="field">ListPriceTurnover__c</td><td>CY Actual Value</td><td>Currency (EUR)</td><td>SE Corn</td><td>YTDSales × ListPrice - revenue at list price</td></tr>
+        <tr><td class="field">PhasComm__c</td><td>Internal Comment</td><td>Text Area</td><td>SP01, SE Corn</td><td>Internal (Syngenta-only) product/phasing comment</td></tr>
+        <tr><td class="field">Comments__c</td><td>External Comment</td><td>Text Area</td><td>SP01, SE Corn</td><td>External comment visible/shared with the account</td></tr>
+        <tr><td class="field">CustomText1__c</td><td>Rebate Plan Comment</td><td>Text Area</td><td>SP03, SP03b</td><td>External comment on the Rebate Plan</td></tr>
+        <tr><td class="field">CustomText2__c</td><td>Settlement Comment</td><td>Text Area</td><td>SP03b</td><td>External comment on the Rebate Settlement</td></tr>
+        <tr><td class="field">IsVisible__c</td><td>Is Visible</td><td>Boolean</td><td>All</td><td>Controls whether a product row appears in the main grid or in the hidden/add-product tray</td></tr>
+        <tr><td class="field">isEditable__c</td><td>Is Editable</td><td>Boolean</td><td>All</td><td>Prevents editing when the plan is locked or user has read-only access</td></tr>
+        <tr><td class="field">SPPrice__r.TargetPriceInc__c</td><td>Tgt Price Inc %</td><td>Percent</td><td>SP03, SP03b</td><td>Syngenta's internal target price increase % set at the product/portfolio level</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 11. CELL EDIT CALCULATIONS ── -->
+  <div class="section" id="cell-edit">
+    <div class="section-title"><div class="icon">✏️</div>11 · Cell Edit → What Happens When You Change a Value</div>
+    <p>
+      When a user edits a cell in the <code>c:SalesPlanProducts</code> datatable, a multi-step chain executes - first in the <strong>browser (JavaScript)</strong>, then on the <strong>server (Apex)</strong>, then via a <strong>trigger pipeline</strong>.
+      Below is the detailed breakdown per process.
+    </p>
+
+    <h3>11.1 UI-Side: Inline Edit Flow</h3>
+    <p>The <code>c:SalesPlanProducts</code> component listens for the lightning-datatable <code>onsave</code> event.
+    Before calling the server, the JavaScript applies configured <strong>formula rules</strong> from the metadata's <code>Sales_Plan_Formulas__r</code> child records (e.g. recalculate a dependent field whenever a Percent field changes).
+    The modified records are collected into <code>v.inlineData</code> and passed to Apex.</p>
+
+    <div class="soql-block">
+      <span class="cmt">// Simplified JS save flow (SalesPlanProductsHelper.js)</span><br>
+      <span class="kw">var</span> action = component.get(<span class="val">"c.saveProducts"</span>);<br>
+      action.setParams({ <span class="fld">data</span>: component.get(<span class="val">"v.inlineData"</span>),<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fld">skipTrigger</span>: <span class="val">false</span> });<br>
+      action.setCallback(this, <span class="kw">function</span>(response) {<br>
+      &nbsp;&nbsp;<span class="cmt">// On SUCCESS: refresh v.lstProducts with returned data</span><br>
+      &nbsp;&nbsp;<span class="cmt">// On ERROR: show toast &amp; roll back cell value</span><br>
+      &nbsp;&nbsp;<span class="cmt">// splittedPrices returned: used to update price history badge on UI</span><br>
+      });<br>
+      $A.enqueueAction(action);
+    </div>
+
+    <h3>11.2 What Each Editable Field Triggers</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>Process</th><th>Field Edited</th><th>Immediate JS Recalc (client-side)</th><th>Server Action Called</th><th>Trigger Method Fired</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-green">SP01</span></td>
+          <td><code>BaseQty01__c</code> (Customer Forecast)</td>
+          <td>None - raw input stored in <code>inlineData</code></td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>CYPlanValue__c</code> recalc → <code>triggerRecalculation</code> (if CYPlanQty also changed)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">SP01</span></td>
+          <td><code>CYPlanQty__c</code> (Updated Qty)</td>
+          <td>Formula rules from metadata may pre-calculate phasing amounts</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>CYPlanValue__c</code> updated → <code>triggerRecalculation</code> → enqueues <code>CalculateAmountsQueueableAsyncHandler</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-green">SP01</span></td>
+          <td><code>EndInv__c</code> (End Year Inventory)</td>
+          <td>None - stored as-is</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> only (no queueable since CYPlanQty not changed)</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">SP03</span></td>
+          <td><code>Percent1__c</code> (Rebate %)</td>
+          <td>Formula rules compute <code>BNL_NetPrice1__c = ListPrice × (1 − Percent1)</code> locally before save; also propagates value to child rows if parent</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code> (records SPPriceHistory__c for SP03 track field) → <code>triggerRecalculation</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">SP03</span></td>
+          <td><code>Percent2__c</code> (Bonus %)</td>
+          <td>Formula: <code>BNL_NetPrice2__c = BNL_NetPrice1__c × (1 − Percent2)</code> computed client-side; propagated to group children</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code> (SP03 track) → <code>triggerRecalculation</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">SP03</span></td>
+          <td><code>Amount13__c</code> (Add. Rebates)</td>
+          <td>None - stored directly; <code>BNL_AddRebatesPerUnit__c</code> is a server formula</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">SP03b</span></td>
+          <td><code>Percent3__c</code> (Act Rebate %)</td>
+          <td>Formula: <code>BNL_NetPrice3__c = ListPrice × (1 − Percent3)</code>; propagated to children</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code> (SP03 track) → <code>populateChildItems</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">SP03b</span></td>
+          <td><code>Percent4__c</code> (Act Bonus %)</td>
+          <td>Formula: <code>BNL_NetPrice4__c = BNL_NetPrice3__c × (1 − Percent4)</code>; propagated to children</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code> → <code>populateChildItems</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">SP03b</span></td>
+          <td><code>Amount5__c</code> (Add. Rebates)</td>
+          <td>None client-side; <code>BNL_NetPrice5__c</code> recalculated by Salesforce formula after save</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">SP03b</span></td>
+          <td><code>Percent7__c</code> (Group Rebate %)</td>
+          <td>Formula: <code>BNL_NetPrice7__c = BNL_NetPrice6__c × (1 − Percent7)</code>; propagated to children</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> → <code>priceHistory</code> → <code>populateChildItems</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-amber">SE Corn</span></td>
+          <td><code>Amount3__c</code> (Base Disc/unit)</td>
+          <td>Formula: <code>BNL_BaseNetPrice__c = ListPrice − Amount3</code> computed client-side</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> only</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-amber">SE Corn</span></td>
+          <td><code>Amount5__c</code> (Add. Disc/unit)</td>
+          <td>Formula: <code>BNL_FinalNetPrice__c = BaseNetPrice − Amount5 − Amount6</code>; <code>BNL_TotalDiscPerUnit__c = Amount3 + Amount5 + Amount6</code></td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> only</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-amber">SE Corn</span></td>
+          <td><code>Amount4__c</code> (Qty threshold)</td>
+          <td>None - stored as qualifier threshold</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> only</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-amber">SE Corn</span></td>
+          <td><code>Amount6__c</code> (Other Discount)</td>
+          <td>Formula updates <code>BNL_FinalNetPrice__c</code> and <code>BNL_TotalDiscPerUnit__c</code> client-side</td>
+          <td><code>saveProducts(data)</code></td>
+          <td><code>calculateFields</code> only</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>11.3 Apex <code>saveProducts()</code> - Step-by-Step</h3>
+    <p>All cell saves route through <code>SalesPlan_Ctrl.saveProducts()</code>. Here is what happens inside:</p>
+    <div class="soql-block">
+      <span class="cmt">// Step 1: Strip formula/inaccessible fields to prevent save errors</span><br>
+      SObjectAccessDecision decision = Security.stripInaccessible(AccessType.CREATABLE, data);<br><br>
+      <span class="cmt">// Step 2: Enter 'manualUpdate' section gate (prevents unintended re-entry)</span><br>
+      corelib.Section.enter(<span class="val">'manualUpdate'</span>);<br><br>
+      <span class="cmt">// Step 3: Upsert - INSERT new items, UPDATE existing ones</span><br>
+      Database.UpsertResult[] results = Database.upsert(decision.getRecords(), <span class="kw">true</span>);<br><br>
+      <span class="cmt">// Step 4: Collect errors → returned as additionalUserInfo (shown as toast)</span><br>
+      <span class="cmt">// Step 5: Return updated records + splittedPrices (for price history UI badges)</span><br>
+      toRet.put(<span class="val">'splittedPrices'</span>, splittedPrices.values());<br>
+      toRet.put(<span class="val">'additionalUserInfo'</span>, String.join(additionalUserInfo, <span class="val">', '</span>));
+    </div>
+
+    <div class="info-box note">
+      <strong>ℹ️ skipTrigger Flag</strong>
+      Some internal operations (like <code>freezeUnconstraint</code>, <code>resetUnconstraint</code>) call <code>saveProducts(data, true)</code>.
+      When <code>skipTrigger = true</code>, the code enters the <code>SPItemSummary__c::skipTrigger</code> section, which makes the trigger handler return immediately without executing any logic - preventing cascading loops and unintended recalculations.
+    </div>
+  </div>
+
+  <!-- ── 12. TRIGGER LOGIC ── -->
+  <div class="section" id="trigger">
+    <div class="section-title"><div class="icon">⚡</div>12 · SPItemSummary__c Trigger - Full Post-Save Logic</div>
+    <p>
+      <strong>Trigger file:</strong> <code>SPItemSummaryTrigger.trigger</code> (created 22-Dec-2021, David Rodríguez) <br>
+      <strong>Handler class:</strong> <code>SPItemSummaryTriggerHandler.cls</code> (refactored Dec-2022, Artem Merenkov)
+    </p>
+    <p>The trigger fires on <code>before insert</code>, <code>before update</code>, <code>after insert</code>, <code>after update</code>. A global bypass is available via the <em>Disable Triggers</em> custom setting.</p>
+
+    <h3>12.1 Trigger Entry Point</h3>
+    <div class="soql-block">
+      <span class="kw">trigger</span> <span class="obj">SPItemSummaryTrigger</span> on <span class="obj">SPItemSummary__c</span> (before insert, before update, after insert, after update) {<br>
+      &nbsp;&nbsp;<span class="cmt">// Global bypass check (Disable Triggers custom setting)</span><br>
+      &nbsp;&nbsp;<span class="kw">if</span> (GenericUtils.isTriggerDisabled(<span class="val">'SPItemSummary__c'</span>)) { <span class="kw">return</span>; }<br>
+      &nbsp;&nbsp;SPItemSummaryTriggerHandler.handle(trigger.new, trigger.newMap, trigger.old, trigger.oldMap,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;trigger.isBefore, trigger.isAfter, trigger.isInsert, trigger.isUpdate, ...);<br>
+      }
+    </div>
+
+    <h3>12.2 Handler Logic Flow</h3>
+    <p>The <code>handle()</code> method dispatches to specific methods based on trigger context:</p>
+
+    <div class="flow" style="flex-wrap:wrap; gap: 12px;">
+      <div class="flow-step" style="min-width:180px">
+        <div class="flow-box apex" style="font-size:11px;"><strong>ALWAYS</strong><br>Before Insert/Update<div class="sub"><code>calculateFields(lnew)</code></div></div>
+        <div class="flow-label">Runs even for dummy inserts</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:180px">
+        <div class="flow-box user" style="font-size:11px;"><strong>Before INSERT only</strong><br>(if not skipTrigger)<div class="sub">linkActuals · prevYearSPItem · populateParentItems</div></div>
+        <div class="flow-label">New items only</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:180px">
+        <div class="flow-box soql" style="font-size:11px;"><strong>After INSERT/UPDATE</strong><br>(if not skipTrigger)<div class="sub">priceHistory · triggerRecalculation · populateChildItems</div></div>
+        <div class="flow-label">Main post-save logic</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:180px">
+        <div class="flow-box render" style="font-size:11px;"><strong>After INSERT only</strong><br>(not future/batch)<div class="sub"><code>createFutureItems()</code> @future</div></div>
+        <div class="flow-label">Propagates to future seasons</div>
+      </div>
+    </div>
+
+    <h3>12.3 Method Reference - Each Handler Method</h3>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>Method</th><th>Context</th><th>Purpose &amp; Logic</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>calculateFields(lnew)</code></td>
+          <td>Before Insert &amp; Update <br><em>(Always runs)</em></td>
+          <td>
+            Recalculates three derived fields on every save - even dummy inserts:<br>
+            <strong>1.</strong> <code>ExtKey__c</code> - composite external key: <code>{Country}.{BU}.{ProdCode}.{YYYY}.{ExAccountId}.{Contract?}</code><br>
+            <strong>2.</strong> <code>CYPlanValue__c</code> - if <code>CYPlanQty__c</code> is not null → uses <code>CYPlanAmt__c</code>; else falls back to <code>CYRevAmt__c</code><br>
+            <strong>3.</strong> <code>YTDInvVal__c</code> - copies <code>YTDInvoiceAmt__c</code> for roll-up at Sales Plan level
+          </td>
+        </tr>
+        <tr>
+          <td><code>linkActuals(lnew)</code></td>
+          <td>Before Insert <br><em>(non-dummy only)</em></td>
+          <td>
+            SOQL: Queries <code>ProductOrderSummary__c</code> for the account/product/year combination, then links the matching records into lookup fields:<br>
+            <code>CYActuals__c</code> (current year) · <code>PYActuals__c</code> (–1yr) · <code>PY2Actuals__c</code> (–2yr) · <code>PY3Actuals__c</code> (–3yr)<br>
+            Key lookup: <code>{CustomerNr}.{ProductCode}.{YYYY}</code>
+          </td>
+        </tr>
+        <tr>
+          <td><code>prevYearSPItem(lnew)</code></td>
+          <td>Before Insert</td>
+          <td>
+            Populates <code>PrevSP__c</code> lookup - finds the prior-year <code>SPItemSummary__c</code> for the same account, product, and previous season.<br>
+            SOQL: <code>SELECT Id FROM SPItemSummary__c WHERE SPPlan__r.Season__c = :prevSeasons AND StdPrice__c = :stdPrices AND SPPlan__r.Account__c = :accounts</code><br>
+            This enables all <code>PrevSP__r.*</code> relationship fields used in the datatable (e.g. <code>PrevSP__r.BNL_NetPrice4__c</code>) to function correctly.
+          </td>
+        </tr>
+        <tr>
+          <td><code>populateParentItems(lnew, mold)</code></td>
+          <td>Before Insert (SR-0073519)</td>
+          <td>
+            For child-plan accounts (those with a <code>ParentPlan__c</code>), ensures a matching parent SPItemSummary exists in the parent plan:<br>
+            - Queries parent plan for existing matching item by <code>SPPrice__c + SPPlan__c</code> key<br>
+            - If no parent item exists → inserts one automatically (auto-creates group row)<br>
+            - Sets <code>ParentSPI__c</code> lookup on the child row
+          </td>
+        </tr>
+        <tr>
+          <td><code>priceHistory(lnew, mold, isUpdate, 'SP03')</code></td>
+          <td>After Insert/Update</td>
+          <td>
+            <strong>The most complex method.</strong> Manages <code>SPPriceHistory__c</code> audit trail records for price-tracking fields (Percent1, Percent2, Percent3, Percent4, Percent7 and Amount fields).<br>
+            Steps:<br>
+            <strong>1.</strong> Calls <code>SPPriceHelper.calculateStartAndEndDates()</code> to set date boundaries<br>
+            <strong>2.</strong> Loads existing price histories from <code>SPItemSummaryHelper.getMapRelatedHistories()</code><br>
+            <strong>3.</strong> For each tracked field, detects if the value changed (<code>corelib.sObjectUtils.findDifferences()</code>)<br>
+            <strong>4.</strong> If changed: either updates the existing history record's <code>Value__c</code>, or creates a <strong>split</strong> - closing the old record (<code>EndDate__c = splitDate − 1</code>) and creating a new one from the split date<br>
+            <strong>5.</strong> Upserts histories via <code>SPItemSummaryHelper.upsertAndHandleResults()</code><br>
+            Result is stored in <code>SalesPlan_Ctrl.splittedPrices</code> and returned to the UI
+          </td>
+        </tr>
+        <tr>
+          <td><code>triggerRecalculation(lnew, mold)</code></td>
+          <td>After Insert/Update (SR-0053064)</td>
+          <td>
+            Detects if <code>CYPlanQty__c</code> changed on any record. If yes, enqueues <code>CalculateAmountsQueueableAsyncHandler</code> as an async platform event task.<br>
+            The queueable aggregates <code>SPPriceHistory__c</code> records and recalculates <code>Amount4__c</code>–<code>Amount13__c</code> (primarily used for France; NL fields not in scope).
+          </td>
+        </tr>
+        <tr>
+          <td><code>populateChildItems(lnew, mold)</code></td>
+          <td>After Insert/Update (SR-0073519)</td>
+          <td>
+            Mirror of <code>populateParentItems</code> - runs after save to ensure all <em>child</em> SP Items have their <code>ParentSPI__c</code> correctly pointing to the newly saved parent.<br>
+            SOQL: queries <code>SP_Plan__c WHERE ParentPlan__c IN :planIds</code> and their child <code>SP_Item_Summaries__r</code>.<br>
+            If &gt;20 rows need updating, dispatches an async save via <code>GenericUtils.saveAsync()</code> to avoid governor limits.
+          </td>
+        </tr>
+        <tr>
+          <td><code>createFutureItems(mnew.keySet())</code></td>
+          <td>After Insert <br><em>@Future method</em></td>
+          <td>
+            When a new SPItemSummary is created, Syngenta auto-propagates the product to <em>all future season plans</em> for the same account + BU:<br>
+            <strong>1.</strong> Finds all future <code>SP_Plan__c</code> records with <code>Year__c &gt; currentYear</code> for the same <code>QueryKey__c</code> (Account_BU)<br>
+            <strong>2.</strong> For each future plan, creates a matching <code>SPItemSummary__c</code> record (no duplicates)<br>
+            <strong>3.</strong> Calls <code>linkActuals()</code> on new items<br>
+            <strong>4.</strong> Calls <code>prevYearSPItem()</code> to chain the <code>PrevSP__c</code> lookups across future years
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>12.4 Price History Split Mechanism (SP03/SP03b)</h3>
+    <p>The <code>SPPriceHistory__c</code> object stores an <strong>audit trail</strong> of every price/rebate change, with start and end dates.
+    When a user changes a price field mid-season, the system does not overwrite - it creates a <em>split</em>:</p>
+
+    <div class="price-chain" style="flex-wrap:wrap;">
+      <div class="price-node" style="min-width:120px; text-align:left; padding:10px 14px;">
+        <strong style="font-size:11px;">Old History Record</strong><br>
+        <span class="price-sub">StartDate = Season Start</span>
+        <span class="price-sub">EndDate = <em>SplitDate − 1</em></span>
+        <span class="price-sub">Value = Old Percent1</span>
+      </div>
+      <div class="price-arrow">→ SPLIT AT →</div>
+      <div class="price-node result" style="min-width:120px; text-align:left; padding:10px 14px;">
+        <strong style="font-size:11px;">New History Record</strong><br>
+        <span class="price-sub">StartDate = <em>SplitDate</em></span>
+        <span class="price-sub">EndDate = Season End</span>
+        <span class="price-sub">Value = New Percent1</span>
+      </div>
+    </div>
+
+    <p style="margin-top:12px;">The <code>autoSplit</code> map in <code>SPItemSummaryHelper.salesPlanConfig</code> defines <em>which field controls the split date</em> for each tracked field. The UI shows the split as a badge on the product row, driven by the <code>splittedPrices</code> response returned from <code>saveProducts()</code>.</p>
+
+    <h3>12.5 Section Gates - Preventing Recursive Loops</h3>
+    <p>The trigger uses <code>corelib.Section</code> flags to prevent recursion and skip expensive logic selectively:</p>
+    <table class="data-table">
+      <thead><tr><th>Section Key</th><th>Set By</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><code>SPItemSummary__c::skipTrigger</code></td><td><code>saveProducts(..., skipTrigger=true)</code>, dummy inserts</td><td>Trigger handler returns immediately - no logic runs</td></tr>
+        <tr><td><code>SPItemSummary__c::dummyInsert</code></td><td><code>getNewProducts()</code> in SalesPlan_Ctrl</td><td>Skips <code>createFutureItems</code> for temporary dummy rows</td></tr>
+        <tr><td><code>SPItemSummary__c::before-insert</code></td><td>Trigger handler (diagnostics)</td><td>Marks the before-insert section for tracing</td></tr>
+        <tr><td><code>SPItemSummary__c::after-insert/update</code></td><td>Trigger handler (diagnostics)</td><td>Marks the after-insert/update section for tracing</td></tr>
+        <tr><td><code>SPItemSummary__c::skipParentRelation</code></td><td><code>populateParentItems / populateChildItems</code></td><td>Prevents infinite recursion when auto-inserting parent records</td></tr>
+        <tr><td><code>manualUpdate</code></td><td><code>saveProducts()</code></td><td>Signals a user-initiated save in progress (can be used by other classes)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warn">
+      <strong>⚠️ Async Calculation (CalculateAmountsQueueableAsyncHandler)</strong>
+      When <code>CYPlanQty__c</code> changes, an async platform task is enqueued via <strong>ATF (Async Task Framework)</strong>.
+      This runs <em>outside the transaction</em>, so the UI may briefly show stale <code>Amount4–Amount13</code> values.
+      Note: for NL specifically, the <code>MAPPING</code> in <code>CalculateAmountsQueueableAsyncHandler</code> only covers <strong>France (FR)</strong>. The NL fields are calculated by standard Salesforce formula fields and are not processed by this queueable.
+    </div>
+
+    <h3>12.6 Complete Trigger Execution Summary</h3>
+    <p>Putting it all together - here is what happens when a NL CP user saves a Rebate % change in SP03:</p>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Step</th><th>Where</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>User edits <code>Percent1__c</code> in datatable</td><td>Browser</td><td>Formula rule → <code>BNL_NetPrice1__c</code> recalculated client-side. If parent row, value propagated to children via <code>propagate</code> column config.</td></tr>
+        <tr><td>2</td><td>User clicks Save</td><td>Browser → Apex</td><td><code>c.saveProducts</code> called with modified records array</td></tr>
+        <tr><td>3</td><td><code>Security.stripInaccessible</code></td><td>Apex</td><td>Formula fields and inaccessible fields stripped from the payload</td></tr>
+        <tr><td>4</td><td><code>Database.upsert()</code></td><td>Apex/DB</td><td>Records written to <code>SPItemSummary__c</code></td></tr>
+        <tr><td>5</td><td>Trigger: <strong>Before Update</strong></td><td>Trigger</td><td><code>calculateFields</code>: <code>ExtKey__c</code>, <code>CYPlanValue__c</code>, <code>YTDInvVal__c</code> recomputed</td></tr>
+        <tr><td>6</td><td>Trigger: <strong>After Update</strong></td><td>Trigger</td><td><code>priceHistory</code>: SP03 price history detected → old <code>SPPriceHistory__c</code> record updated or split created</td></tr>
+        <tr><td>7</td><td>Trigger: <strong>After Update</strong></td><td>Trigger</td><td><code>triggerRecalculation</code>: checks if <code>CYPlanQty__c</code> changed - it did not in this scenario, so no async task</td></tr>
+        <tr><td>8</td><td>Trigger: <strong>After Update</strong></td><td>Trigger</td><td><code>populateChildItems</code>: ensures all child-plan SPItems have correct <code>ParentSPI__c</code> pointers</td></tr>
+        <tr><td>9</td><td>Salesforce Formula Recalc</td><td>DB</td><td>BNL formula fields (<code>BNL_NetPrice1__c</code>, <code>BNL_NetPrice2__c</code>, etc.) recalculated by the platform</td></tr>
+        <tr><td>10</td><td>Response returned to UI</td><td>Apex → Browser</td><td>Returns <code>{data, splittedPrices, isSuccess, additionalUserInfo}</code>. UI refreshes the grid row with server-confirmed values.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 13. PRODUCT ORDER SUMMARY TRIGGER ── -->
+  <div class="section" id="pos-trigger">
+    <div class="section-title"><div class="icon">📦</div>13 · ProductOrderSummary (SAP Actuals) - Trigger Flow &amp; SPItemSummary Linking</div>
+    <p>
+      <strong>ProductOrderSummary__c</strong> is the landing object for SAP integration data. SAP pushes invoice records (invoice qty, net qty, return qty, monthly quantities, amounts) into this object.
+      When records arrive or are updated, a trigger pipeline auto-links them to open <code>SPItemSummary__c</code> planning records - populating the actuals columns visible to users in the Sales Plan grid.
+    </p>
+
+    <h3>13.1 What Data Comes From SAP</h3>
+    <table class="data-table">
+      <thead><tr><th>Field</th><th>Description</th><th>Used For</th></tr></thead>
+      <tbody>
+        <tr><td><code>CustomerNr__c</code></td><td>SAP Customer (account) number</td><td>Key for matching SPItemSummary records</td></tr>
+        <tr><td><code>ProductCode__c</code></td><td>SAP Material number</td><td>Key for matching SPItemSummary records</td></tr>
+        <tr><td><code>YYYY__c</code></td><td>Invoice year (e.g. "2025")</td><td>Key for matching SPItemSummary records</td></tr>
+        <tr><td><code>Country__c</code></td><td>Country code (e.g. "NL")</td><td>Scope filter - only countries in SalesPlanConfig__mdt are processed</td></tr>
+        <tr><td><code>BU__c</code></td><td>Business Unit (CP / SE)</td><td>Scope filter for async task routing</td></tr>
+        <tr><td><code>CropCode__c</code></td><td>Crop code (e.g. "CRN")</td><td>Used by US SE Seedcare path (SPItemService)</td></tr>
+        <tr><td><code>YTDSales__c</code></td><td>Year-to-date invoice qty total</td><td>Displayed as <strong>YTD Actuals</strong> in grid; also used when copying to plan qty</td></tr>
+        <tr><td><code>InvQ1__c – InvQ12__c</code></td><td>Monthly invoice quantities (Jan–Dec)</td><td>Sourced into SPItemSummary monthly phasing comparison columns</td></tr>
+        <tr><td><code>InvAmt1__c – InvAmt12__c</code></td><td>Monthly invoice amounts</td><td>Populated for US seedcare SP Item linking</td></tr>
+        <tr><td><code>ContractName__c</code></td><td>SAP Contract (IC Number)</td><td>Auto-resolved to <code>Contract__c</code> lookup by <code>ccContract__c.ICNum__c</code></td></tr>
+        <tr><td><code>ProductKey__c</code></td><td>Composite key (populated by trigger)</td><td>Used in lookup maps; avoids duplicate SOQL</td></tr>
+        <tr><td><code>UniqueKey__c</code></td><td>External composite key</td><td>Upsert key for SAP integration deduplication</td></tr>
+        <tr><td><code>ExtKey__c</code></td><td>External key variant</td><td>Alternative key format for some integration patterns</td></tr>
+      </tbody>
+    </table>
+
+    <h3>13.2 Trigger Entry Point</h3>
+    <div class="soql-block">
+      <span class="kw">trigger</span> <span class="obj">ProductOrderSummaryTrigger</span> on <span class="obj">ProductOrderSummary__c</span> (before insert, before update, before delete, after insert, after update) {<br>
+      &nbsp;&nbsp;<span class="cmt">// Global bypass check (Disable Triggers custom setting)</span><br>
+      &nbsp;&nbsp;<span class="kw">if</span> (dt != null &amp;&amp; dt.Objects__c.contains(<span class="val">'ProductOrderSummary__c '</span>) &amp;&amp; dt.Triggers__c) { <span class="kw">return</span>; }<br>
+      &nbsp;&nbsp;ProductOrderSummaryTriggerHandler.handle(trigger.new, trigger.newMap, ...);<br>
+      }
+    </div>
+
+    <h3>13.3 Trigger Handler Dispatch</h3>
+    <table class="data-table">
+      <thead><tr><th>Context</th><th>Method Called</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>Before Insert/Update</strong></td>
+          <td><code>ProductOrderSummaryService.populateProductOrderSummaryFields(lnew)</code></td>
+          <td>
+            Populates derived fields before write:<br>
+            1. Clears <code>Contract__c</code> then re-resolves it from <code>ccContract__c.ICNum__c = ContractName__c</code><br>
+            2. If <code>Product__c</code> is null → resolves <code>Product__c</code> lookup from <code>Product2.ProductCode = ProductCode__c</code><br>
+            3. Calls <code>ProductOrderSummary.populateUniqueKey(pos)</code> to compute the composite <code>UniqueKey__c</code>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Before Update</strong> (always)</td>
+          <td><code>SPItemService.relateToSPItems(mnew.keyset())</code></td>
+          <td>
+            <strong>US Seedcare path only.</strong> Routes records where <code>Country__c = 'US'</code> to the <code>RelateCropSpItemsQueueableAsyncHandler</code> via ATF.
+            Builds composite key <code>{CustomerNr}.{ProductCode}.{Crop}.{YYYY}</code>.
+            Not applicable for NL - this call is effectively a no-op for NL records.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>After Insert</strong></td>
+          <td><code>ProductOrderSummaryService.relateToSPItems(mnew.keyset())</code></td>
+          <td>
+            <strong>Main path for NL.</strong> Enqueues an ATF async task (<code>RelateSpItemsQueueableAsyncHandler</code>) to link the new POS records to existing SPItemSummary records (see §13.4).
+          </td>
+        </tr>
+        <tr>
+          <td><strong>After Insert</strong></td>
+          <td><code>SPItemService.relateToSPItems(mnew.keyset())</code></td>
+          <td>Same US Seedcare path as the before-update context - no-op for NL.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>13.4 relateToSPItems - Async Task Flow (NL Path)</h3>
+    <p>
+      <code>ProductOrderSummaryService.relateToSPItems()</code> is the NL-relevant method. It filters only POS records whose <code>Country__c</code> is present in <code>SalesPlanConfig__mdt</code> (i.e. only managed countries), groups them by year, then publishes an <strong>ATF Async Task</strong> per year-batch for <code>RelateSpItemsQueueableAsyncHandler</code>.
+    </p>
+    <div class="flow" style="flex-wrap:wrap; gap: 12px;">
+      <div class="flow-step" style="min-width:170px">
+        <div class="flow-box user" style="font-size:11px;"><strong>SAP Integration</strong><br>POS record INSERT<div class="sub">After Insert trigger fires</div></div>
+        <div class="flow-label">New POS arrives</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:170px">
+        <div class="flow-box apex" style="font-size:11px;"><strong>populateProductOrderSummaryFields</strong><br>Before Insert<div class="sub">Resolve Contract + Product lookups; compute UniqueKey</div></div>
+        <div class="flow-label">Fields computed</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:170px">
+        <div class="flow-box soql" style="font-size:11px;"><strong>relateToSPItems</strong><br>After Insert<div class="sub">Filter by SalesPlanConfig countries; group by year; publish ATF tasks</div></div>
+        <div class="flow-label">ATF task published</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:170px">
+        <div class="flow-box render" style="font-size:11px;"><strong>RelateSpItemsQueueableAsyncHandler</strong><br>executes async<div class="sub">Links POS → SPItemSummary; creates missing SPItems</div></div>
+        <div class="flow-label">SPItems updated / created</div>
+      </div>
+    </div>
+
+    <h3>13.5 RelateSpItemsQueueableAsyncHandler - Logic Detail</h3>
+    <p>This Queueable class (extended from <code>sytatf.AsyncTaskHandlerBaseExt</code>) runs asynchronously and does the heavy work:</p>
+    <div class="soql-block">
+      <span class="cmt">// Step 1: Find SPItemSummary records that may need their actuals linked</span><br>
+      <span class="cmt">// Only fetches rows where CYActuals OR PYActuals are null (performance optimisation)</span><br>
+      <span class="kw">SELECT</span> Id, YYYY__c, Prod_Code__c, ExAccountId__c, SPPlan__r.Country__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CYURevQty__c, CYPlanQty__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; RevQty01__c…RevQty12__c, URevQty01__c…URevQty12__c<br>
+      <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      <span class="kw">WHERE</span> ExAccountId__c = :setAccounts <span class="kw">AND</span> Prod_Code__c = :setMaterials<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">AND</span> YYYY__c &gt;= :year<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">AND</span> (CYActuals__c = NULL <span class="kw">OR</span> PYActuals__c = NULL <span class="kw">OR</span> PY2Actuals__c = NULL <span class="kw">OR</span> PY3Actuals__c = NULL)<br>
+      <span class="kw">FOR UPDATE</span>
+    </div>
+
+    <table class="data-table">
+      <thead><tr><th>Step</th><th>Logic</th><th>Fields Affected</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Match current year</strong></td>
+          <td>Key = <code>{ExAccountId}.{ProductCode}.{YYYY}</code>. If match found in posMap → set <code>CYActuals__c = posId</code>. Sets <code>IsVisible__c = true</code></td>
+          <td><code>CYActuals__c</code>, <code>IsVisible__c</code></td>
+        </tr>
+        <tr>
+          <td><strong>2. ClearPlanValues logic</strong></td>
+          <td>If Season Profile has <code>ClearPlanValues__c = true</code>: copy <code>RevQtyNN</code> → <code>URevQtyNN</code>; clear <code>RevQtyNN</code>; move <code>CYPlanQty__c</code> → <code>CYURevQty__c</code> and reset <code>CYPlanQty__c = 0</code></td>
+          <td><code>RevQty01–12</code>, <code>URevQty01–12</code>, <code>CYPlanQty__c</code>, <code>CYURevQty__c</code></td>
+        </tr>
+        <tr>
+          <td><strong>3. Match prior years</strong></td>
+          <td>For i = 1 to <code>NumOfActualYears__c</code> (country config): key = <code>{ExAccountId}.{ProductCode}.{YYYY-i}</code>. Sets <code>PYActuals__c</code>, <code>PY2Actuals__c</code>, <code>PY3Actuals__c</code></td>
+          <td><code>PYActuals__c</code>, <code>PY2Actuals__c</code>, <code>PY3Actuals__c</code></td>
+        </tr>
+        <tr>
+          <td><strong>4. Create missing SPItems</strong></td>
+          <td>POS records that found no matching SPItemSummary are sent to <code>SPItemSummaryHelper.createSPItems()</code> which looks up the matching <code>SP_Plan__c</code> (by account/BU/season) and <code>SP_Price__c</code> (by product), then inserts new <code>SPItemSummary__c</code> records with <code>CYActuals__c</code> already set</td>
+          <td>New <code>SPItemSummary__c</code> records inserted</td>
+        </tr>
+        <tr>
+          <td><strong>5. DML + error tracking</strong></td>
+          <td>
+            All DML is wrapped in <code>corelib.Section('SPItemSummary__c::skipTrigger')</code> to prevent cascading trigger logic.<br>
+            Errors are logged to <code>sytatf__AsyncTask__c.sytatf__ResponseMsg__c</code>. Task is marked <strong>Failed</strong> if any POS could not be linked.
+            If response JSON exceeds 131,700 characters it is truncated.
+          </td>
+          <td>ATF task status, error log</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>ℹ️ Async Chunking</strong>
+      <code>ProductOrderSummaryService.relateToSPItems()</code> partitions the POS batch into chunks of <strong>20 records per year</strong> (configurable via <code>RELATE_POS_CHUNK_SIZE</code>) before publishing ATF tasks. This prevents governor limit hits when SAP sends bulk loads.
+    </div>
+
+    <div class="info-box warn">
+      <strong>⚠️ POS Not Linked → Task Marked "Failed"</strong>
+      If any POS record cannot be linked to an SPItemSummary (e.g. no matching SP Plan exists for that account/BU/year, or no SP Price for that product), the ATF task response includes a detailed message per POS record ID and the overall task status is set to <em>Async Task Failed</em>. This is visible in the <strong>ATF Async Task</strong> list in Salesforce Setup. (SR-0073346)
+    </div>
+
+    <h3>13.6 Key Lookup Key Formats</h3>
+    <table class="data-table">
+      <thead><tr><th>Path</th><th>Composite Key Format</th><th>Matches Against</th></tr></thead>
+      <tbody>
+        <tr><td>NL/CP main path</td><td><code>{CustomerNr}.{ProductCode}.{YYYY}</code></td><td><code>ExAccountId__c + Prod_Code__c + YYYY__c</code> on SPItemSummary</td></tr>
+        <tr><td>Prior years</td><td><code>{CustomerNr}.{ProductCode}.{YYYY-N}</code></td><td>Same as above with decremented year</td></tr>
+        <tr><td>US Seedcare</td><td><code>{CustomerNr}.{ProductCode}.{Crop}.{YYYY}</code></td><td><code>SP_Item__c</code> via <code>SPItemService</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── 14. SALESPLAN ADMIN ── -->
+  <div class="section" id="admin-component">
+    <div class="section-title"><div class="icon">🛠️</div>14 · SalesPlanAdmin Component - Season Setup &amp; Mass Record Creation</div>
+    <p>
+      The <code>c:SalesPlanAdmin</code> Aura component is the <strong>first step of every commercial season</strong>.
+      It is placed on the <code>SP_Season__c</code> record page and gives admin users a step-by-step progress bar with action buttons for each season setup task.
+      It is backed by the Apex controller <code>SalesPlanAdmin_CTRL</code>.
+    </p>
+
+    <h3>14.1 Component Placement &amp; Purpose</h3>
+    <table class="data-table">
+      <thead><tr><th>Attribute</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Implements</td><td><code>flexipage:availableForAllPageTypes, force:hasRecordId</code></td></tr>
+        <tr><td>Host Record</td><td><code>SP_Season__c</code> (seasons record page)</td></tr>
+        <tr><td>Apex Controller</td><td><code>SalesPlanAdmin_CTRL</code></td></tr>
+        <tr><td>Season Tasks tracked (progress bar)</td><td><code>SPTsk01__c</code> (Copy Prices) · <code>SPTsk02__c</code> (Create SPs) · <code>SPTsk03__c</code> (Freeze / Copy Qty) · <code>Next_Season__c ≠ null</code> (New Season)</td></tr>
+        <tr><td>Conditional buttons (by country)</td><td>Freeze (<code>GB, ES, PT, RS, BG, RO, DE, ZA</code>) · Copy Qty (<code>FR</code>) · Hierarchy (<code>NL, BE, LU</code>)</td></tr>
+        <tr><td>Snapshot button</td><td>Shown only if <code>SP_Profile__r.IsSnapshotForSeasonEnabled__c = true</code></td></tr>
+        <tr><td>NL-specific</td><td>Shows <strong>Hierarchy</strong> button only; Freeze and Copy Qty are hidden for NL</td></tr>
+      </tbody>
+    </table>
+
+    <h3>14.2 Progress Bar &amp; Season State</h3>
+    <p>On <code>init</code>, the component calls <code>c.getSeasonProgress</code> which queries:</p>
+    <div class="soql-block">
+      <span class="kw">SELECT</span> SPTsk01__c, SPTsk02__c, SPTsk03__c, SPAdminProg__c, Next_Season__c, Country__c, Open__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; SP_Profile__r.IsSnapshotForSeasonEnabled__c<br>
+      <span class="kw">FROM</span> <span class="obj">SP_Season__c</span> <span class="kw">WHERE</span> Id = :seasonId
+    </div>
+    <p>The progress bar shows 7 milestone markers corresponding to: Task 1 (Prices) · Task 2 (SPs) · Task 3 (Freeze/Qty) · Task 4 (New Season) · 3 reserved future tasks.</p>
+    Each button marks its own task on success: <code>SPTsk0N__c = true</code> and <code>tasks[N] = true</code> in the UI list.
+
+    <h3>14.3 Task Buttons - Detail</h3>
+    <table class="data-table">
+      <thead>
+        <tr><th>#</th><th>Button Label</th><th>Icon</th><th>Always Shown?</th><th>JS Action</th><th>Apex Method</th><th>What Happens</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1</strong></td>
+          <td>Copy SP Prices</td>
+          <td><code>utility:copy</code></td>
+          <td><span class="pill pill-yes">Yes</span></td>
+          <td><code>getSPPrices → modal (task 1)</code></td>
+          <td><code>getSPPrices</code> / <code>enablePrices</code></td>
+          <td>
+            Loads the <strong>Standard Prices</strong> for the country (<code>SP_Price__c WHERE RecordType = 'Standard' AND Active = true</code>) along with product codes already present in the previous season's Advanced Prices.<br>
+            User reviews in a datatable modal and selects which products to copy.<br>
+            On confirm: <code>enablePrices()</code> creates <strong>Advanced SP Price records</strong> (<code>SP_Price__c RecordType = 'Advanced'</code>) for the new season, cloning from Standard with <code>isForecastable__c = true</code>.<br>
+            If count &gt; <code>SalesPlanAdmin_SPPriceLimit</code> → async via <code>GenericUtils.saveAsync()</code>.<br>
+            Marks <code>SPTsk01__c = true</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>2</strong></td>
+          <td>Mass Create Sales Plans</td>
+          <td><code>utility:record_create</code></td>
+          <td><span class="pill pill-yes">Yes</span></td>
+          <td><code>createModal (task 2)</code></td>
+          <td><code>createMassSalesPlansAsync</code></td>
+          <td>
+            Shows modal with 3 options:<br>
+            • <code>includeSPItems</code> - also clone SPItemSummary records from previous season<br>
+            • <code>defaultValues</code> - initialise monthly phasing quantities<br>
+            • <code>quantityValue</code> - source of init qty: <code>1</code> = YTD Actuals, <code>2</code> = Budget, <code>3</code> = Revised Plan<br>
+            Calls <code>createMassSalesPlansAsync()</code> which publishes an ATF task (<code>MassSalesPlans</code>) → <code>createNewSalesPlans()</code> runs async.<br>
+            Marks <code>SPTsk02__c = true</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>3a</strong></td>
+          <td>Freeze Budget</td>
+          <td><code>utility:frozen</code></td>
+          <td><span class="pill-no pill">GB, ES, PT, RS, BG, RO, DE, ZA only</span></td>
+          <td><code>createModal (task freeze)</code></td>
+          <td><code>freezeBudget</code></td>
+          <td>
+            User selects a Record Type name from dropdown. Publishes ATF task (<code>FreezeBudjetSPItems</code>) to copy phasing fields into budget fields per <code>SalesPlanConfig__mdt.PhasingFields__c / BudgetFields__c</code>.<br>
+            Marks <code>SPTsk03__c = true</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>3b</strong></td>
+          <td>Copy Invoice Qty to Plan</td>
+          <td><code>utility:product_transfer</code></td>
+          <td><span class="pill-no pill">FR only</span></td>
+          <td><code>onCopyQuantities</code></td>
+          <td><code>getSPPlansBySeason</code> / <code>copyQuantitiesForSPPlans</code></td>
+          <td>
+            Loads all SP Plans for the season in a modal. User selects plans to update.<br>
+            For each selected plan's SPItemSummary: sets <code>CYPlanQty__c = PrevSP__r.CYActuals__r.YTDSales__c</code> (copies last year's actual invoice qty into this year's plan).<br>
+            Marks <code>SPTsk03__c = true</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>4</strong></td>
+          <td>Create Season</td>
+          <td><code>utility:monthlyview</code></td>
+          <td><span class="pill pill-yes">Yes</span> (disabled until prior tasks done)</td>
+          <td><code>createModal (season)</code></td>
+          <td><code>createNewSeason</code></td>
+          <td>
+            Creates a new <code>SP_Season__c</code> record as next season: clones Country, BU, SP Profile, Record Type; adds one year to all dates.<br>
+            Sets <code>currentSeason.Next_Season__c = newSeasonId</code>.<br>
+            Also clones <code>SPPriceDates__c</code> records (season-level price date bands, with dates +1 year). Migrates <code>ActualsOvrWD__c</code> flag. (SR-0072416)
+          </td>
+        </tr>
+        <tr>
+          <td><strong>5</strong></td>
+          <td>Allocation</td>
+          <td><code>utility:restriction_policy</code></td>
+          <td><span class="pill pill-yes">Yes</span></td>
+          <td><code>getLeadAIs → modal (task 4)</code></td>
+          <td><code>getAllocatedAI</code> / <code>saveAllocatedAI</code></td>
+          <td>
+            Aggregates Lead Active Ingredient allocation windows from Advanced SP Prices.<br>
+            User edits <code>AlloStartDt__c</code> / <code>AlloEndDt__c</code> per LeadAI group in inline datatable.<br>
+            On save: updates <code>OnAllocation__c</code>, <code>AlloStartDt__c</code>, <code>AlloEndDt__c</code> on all matching <code>SP_Price__c</code> records.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>6</strong></td>
+          <td>Snapshot</td>
+          <td><code>utility:photo</code></td>
+          <td>Only if <code>IsSnapshotForSeasonEnabled__c = true</code></td>
+          <td><code>createModal (snapshot)</code></td>
+          <td><code>takeSnapshotForSeason</code></td>
+          <td>
+            Chunks all SPItemSummary records for the season (limit: <code>SPItemsSnapshotLimit</code> from <code>GenericKeyValueParameter__mdt</code>).<br>
+            Publishes ATF tasks (<code>TakeSnapshotForSPSeason</code>) per chunk to record a point-in-time snapshot of plan values.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>7</strong></td>
+          <td>SP Hierarchy</td>
+          <td><code>utility:hierarchy</code></td>
+          <td><span class="pill-no pill">NL, BE, LU only</span></td>
+          <td><code>onSPHierarchy → modal</code></td>
+          <td><code>spHierarchy</code></td>
+          <td>
+            Links SP Plans to parent SP Plans based on Account hierarchy (<code>Account.ParentId</code>).<br>
+            Queries all plans in the season. Plans whose account has no parent → <code>ParentPlan__c = null</code>. Plans whose account has a parent → <code>ParentPlan__c = parentPlan.Id</code>.<br>
+            If &gt;5 records to update → dispatched async via <code>GenericUtils.saveAsync()</code>.<br>
+            <strong>This is the NL-specific prerequisite for the group row hierarchy to work correctly in SalesPlanProducts.</strong>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>14.4 Mass Sales Plan Creation - <code>createNewSalesPlans()</code> Detailed Flow</h3>
+    <p>This is the <strong>most important method</strong> of the season setup cycle. Triggered by Button 2 (Mass Create SPs):</p>
+
+    <div class="flow" style="flex-wrap:wrap; gap: 12px;">
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box user" style="font-size:11px;"><strong>1. Get existing plans</strong><div class="sub">Accounts already with SP this season → setAcc</div></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box apex" style="font-size:11px;"><strong>2. Query previous season</strong><div class="sub">SP Plans + visible SPItems (IsVisible=true) from prevSeason</div></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box soql" style="font-size:11px;"><strong>3. Fill gaps</strong><div class="sub">Accounts with no plan yet → create blank SP Plan for them</div></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box render" style="font-size:11px;"><strong>4. Insert plans</strong><div class="sub">insert newPlans (section gate: SP_Plan__c::mass-creation-sp5)</div></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box apex" style="font-size:11px;"><strong>5. Clone SPItems</strong><div class="sub">If cloneSPItems=true: create new SPItemSummary per old visible item</div></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step" style="min-width:150px">
+        <div class="flow-box soql" style="font-size:11px;"><strong>6. Link actuals</strong><div class="sub">Call relateToSPItems() for relevant POS records → async POS→SPItem link</div></div>
+      </div>
+    </div>
+
+    <h3>14.5 SPItem Cloning - What Fields Are Copied</h3>
+    <p>When <code>cloneSPItems = true</code> (the default), each visible SPItemSummary from the previous season is cloned into the new season:</p>
+    <table class="data-table">
+      <thead><tr><th>Field Set</th><th>Fields Cloned</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Links</td>
+          <td><code>SPPlan__c</code> (new plan Id), <code>SPPrice__c</code> (resolved from new season's Advanced prices by Linked_StdPrice__c), <code>CurrencyIsoCode</code></td>
+          <td>If new season has matching Advanced price → use it; else fall back to Standard price Id</td>
+        </tr>
+        <tr>
+          <td>Flags</td>
+          <td><code>isDummy__c = false</code></td>
+          <td>Ensures new items are real items, not placeholders</td>
+        </tr>
+        <tr>
+          <td>Monthly Phasing <br>(if <code>initValues = true</code>)</td>
+          <td><code>RevQty01__c – RevQty12__c</code></td>
+          <td>
+            Source controlled by <code>defaultVal</code>:<br>
+            <code>1</code> = <code>FRevQtyNN__c</code> (Forecast Revised, from prior season's actuals month)<br>
+            <code>2</code> = <code>BaseQtyNN__c</code> (Budget quantities)<br>
+            <code>3</code> = <code>RevQtyNN__c</code> (Revised Plan quantities)
+          </td>
+        </tr>
+        <tr>
+          <td>Annual Qty <br>(if <code>initValues = true</code>)</td>
+          <td><code>CYPlanQty__c</code></td>
+          <td>
+            Source controlled by <code>defaultVal</code>:<br>
+            <code>1</code> = <code>YTDSales__c</code> · <code>2</code> = <code>CYBaseQty__c</code> · <code>3</code> = <code>CYPlanQty__c</code>
+          </td>
+        </tr>
+        <tr>
+          <td>Actuals, Prices, Percents</td>
+          <td>- (not copied)</td>
+          <td>These are populated by the POS trigger link flow (§13) or by the user during the season</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>14.6 Season Creation - What Is Cloned</h3>
+    <p>Button 4 (<em>Create Season</em>) calls <code>createNewSeason()</code> which clones the <code>SP_Season__c</code> record:</p>
+    <table class="data-table">
+      <thead><tr><th>Field</th><th>Source</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><code>SP_Profile__c</code></td><td>Current season</td><td>Copied as-is</td></tr>
+        <tr><td><code>RecordTypeId</code></td><td>Current season</td><td>Copied as-is</td></tr>
+        <tr><td><code>Country__c</code>, <code>BU__c</code>, <code>CurrencyIsoCode</code>, <code>Category__c</code>, <code>Season_Offset__c</code></td><td>Current season</td><td>Copied as-is</td></tr>
+        <tr><td><code>SeasonStart__c</code>, <code>SeasonEnd__c</code>, <code>DataEntryStart__c</code>, <code>DataEntryEnd__c</code>, <code>AutoApprDt__c</code></td><td>Current season</td><td>+1 year</td></tr>
+        <tr><td><code>ActualsOvrWD</code></td><td>Current season</td><td>Copied as-is (SR-0072416)</td></tr>
+        <tr><td><code>Auto_NextSeason__c</code></td><td>hard-coded</td><td>Set to <code>'No'</code></td></tr>
+        <tr><td><code>Previous_Season__c</code></td><td>Current season Id</td><td>Links new season back to source</td></tr>
+        <tr><td><code>Next_Season__c</code></td><td>New season Id</td><td>Written back to current season after insert</td></tr>
+        <tr><td><code>SPPriceDates__c</code></td><td>Current season's price date bands (where SPPrice__c = null)</td><td>Cloned with dates +1 year</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box tip">
+      <strong>📌 NL Season Start-of-Season Checklist (recommended order)</strong>
+      <ol style="margin-top:8px; padding-left:18px; font-size:12px; line-height:1.8;">
+        <li><strong>Task 1 – Copy SP Prices:</strong> Select products from Standard Price list to create Advanced Price records for new season. Marks <code>SPTsk01__c</code>.</li>
+        <li><strong>Task 2 – Mass Create Sales Plans:</strong> Clone SP Plans + SPItemSummary from previous season. Choose init source (YTD Actuals / Budget / Revised). Marks <code>SPTsk02__c</code>.</li>
+        <li><strong>Task 7 – SP Hierarchy:</strong> (NL-specific) Establish <code>ParentPlan__c</code> links for group accounts before users open the datatable. Required for parent/child row grouping.</li>
+        <li><strong>Task 4 – Create Season:</strong> Create the next year's <code>SP_Season__c</code> shell. Can be done at any time. Marks <code>Next_Season__c</code> as populated.</li>
+        <li><strong>SAP Data:</strong> When SAP pushes <code>ProductOrderSummary__c</code> records, <code>CYActuals__c</code> / <code>PYActuals__c</code> fields on SPItemSummary are auto-populated via the async POS trigger flow (§13).</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ── 15. PARENT-CHILD HIERARCHY AND REBATE PROPAGATION ── -->
+  <div class="section" id="hierarchy-rebate">
+    <div class="section-title"><div class="icon">🔗</div>15 · Parent–Child Account Hierarchy - Rebate Propagation Logic</div>
+    <p>
+      In the Netherlands (and Benelux in general), accounts are organised in a <strong>parent–child hierarchy</strong>.
+      A <em>parent account</em> (e.g. a head-office distributor) may have multiple <em>child accounts</em> (e.g. regional subsidiaries).
+      When a commercial manager sets a rebate percentage on the parent account's SP Item Summary, that value automatically applies to all child accounts' net price calculations - without the user having to enter it again on each child.
+    </p>
+    <p>This propagation occurs through <strong>two complementary mechanisms</strong>: a <strong>data-layer link</strong> (<code>ParentSPI__c</code> lookup + Salesforce formula fields) and an <strong>UI-layer propagation</strong> (client-side write-down on save).</p>
+
+    <h3>15.1 Data Model - How the Hierarchy Is Represented</h3>
+    <table class="data-table">
+      <thead><tr><th>Object</th><th>Field</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>Account</code></td><td><code>ParentId</code></td><td>Standard Salesforce account parent → child relationship. NL accounts that belong to a group have their <code>ParentId</code> set to the head-office account.</td></tr>
+        <tr><td><code>SP_Plan__c</code></td><td><code>ParentPlan__c</code></td><td>Lookup to the parent account's Sales Plan for the same season/BU. Set by the <strong>SalesPlanAdmin SP Hierarchy</strong> button (§14 Task 7) which mirrors the Account.ParentId hierarchy onto SP Plans.</td></tr>
+        <tr><td><code>SPItemSummary__c</code></td><td><code>ParentSPI__c</code></td><td>Lookup to the parent account's <strong>SPItemSummary</strong> record for the same product and season. This is the key link used by formula fields.</td></tr>
+        <tr><td><code>SPItemSummary__c</code></td><td><code>BNL_NetPrice1–7__c</code></td><td>Formula fields that read <code>Percent1/2/3/4/7</code> from <code>ParentSPI__r</code> when <code>ParentSPI__c</code> is not blank - otherwise from the record itself.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>15.2 Hierarchy Setup - Pre-requisite Steps</h3>
+    <p>Before rebate propagation works, the following must be set up once per season:</p>
+    <ol style="padding-left:18px; font-size:13px; line-height:2;">
+      <li><strong>Account.ParentId</strong> must be populated on child accounts in Salesforce (maintained by the CRM admin / MDM feed).</li>
+      <li><strong>SP Hierarchy button</strong> in SalesPlanAdmin must be clicked after mass SP Plan creation. This runs <code>spHierarchy()</code> which sets <code>SP_Plan__c.ParentPlan__c</code> by matching <code>Account.ParentId → parent SP Plan</code> for the season.</li>
+      <li>When SP Item Summaries are created (via mass creation or POS trigger), <code>populateParentItems()</code> in the trigger handler auto-creates parent SPItemSummary records and sets <code>ParentSPI__c</code> on child items.</li>
+    </ol>
+
+    <h3>15.3 Trigger: <code>populateParentItems()</code> - Auto-Creating the Parent Link (Before Insert)</h3>
+    <p>When a child account's SPItemSummary is inserted, the trigger checks if a matching parent SPItemSummary exists:</p>
+    <div class="soql-block">
+      <span class="cmt">// 1. Guard against recursion</span><br>
+      <span class="kw">if</span> (corelib.Section.isIn(<span class="val">'SPItemSummary__c::skipParentRelation'</span>)) { <span class="kw">return</span>; }<br><br>
+      <span class="cmt">// 2. Get the SP Plans that are "parent" to the new items' plans</span><br>
+      <span class="kw">SET</span> parentPlans = { n.ParentPlan__c <span class="kw">FOR</span> n <span class="kw">IN</span> lNew };<br><br>
+      <span class="cmt">// 3. Find any existing parent SPItemSummary (SPPrice + ParentPlan combination)</span><br>
+      <span class="kw">SELECT</span> Id, SPPrice__c, SPPlan__c <span class="kw">FROM</span> <span class="obj">SPItemSummary__c</span><br>
+      &nbsp;&nbsp;<span class="kw">WHERE</span> SPPlan__c <span class="kw">IN</span> :parentPlans <span class="kw">AND</span> SPPrice__c <span class="kw">IN</span> :prices;<br><br>
+      <span class="cmt">// 4. If parent SPItem found → set ParentSPI__c on child</span><br>
+      <span class="cmt">// 5. If NO parent SPItem found → INSERT a new one (and set ParentSPI__c)</span><br>
+      corelib.Section.enter(<span class="val">'SPItemSummary__c::skipParentRelation'</span>);<br>
+      insert missingParentSPItems.values();<br>
+      corelib.Section.leave(<span class="val">'SPItemSummary__c::skipParentRelation'</span>);
+    </div>
+    <p>The new parent SPItemSummary is created with: <code>SPPlan__c = ParentPlan__c</code>, <code>SPPrice__c = same price</code>, <code>IsVisible__c = true</code>, <code>CurrencyIsoCode</code> copied from child.</p>
+
+    <h3>15.4 Trigger: <code>populateChildItems()</code> - Keeping Children in Sync (After Insert/Update)</h3>
+    <p>After a parent SPItemSummary is saved (insert or update), the trigger ensures all existing child SPItems have their <code>ParentSPI__c</code> pointer up to date:</p>
+    <div class="soql-block">
+      <span class="cmt">// Query all child SP Plans whose ParentPlan__c matches the updated plans</span><br>
+      <span class="kw">SELECT</span> Id, ParentPlan__c,<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (<span class="kw">SELECT</span> Id, ParentSPI__c, SPPrice__c <span class="kw">FROM</span> SP_Item_Summaries__r <span class="kw">WHERE</span> SPPrice__c IN :priceIds)<br>
+      <span class="kw">FROM</span> <span class="obj">SP_Plan__c</span> <span class="kw">WHERE</span> ParentPlan__c IN :planIds;<br><br>
+      <span class="cmt">// For each child summary: set ParentSPI__c = parent record's Id (if different)</span><br>
+      <span class="cmt">// If &gt; 20 records to update → dispatched async via GenericUtils.saveAsync()</span><br>
+      <span class="cmt">// Wrapped in SPItemSummary__c::skipParentRelation to prevent recursion</span>
+    </div>
+
+    <h3>15.5 UI Layer: Column-Level Propagation on Save (SalesPlanProductsHelper.js)</h3>
+    <p>
+      When a user views the <strong>parent account's Rebate Plan (SP03)</strong> and edits a <code>Percent</code> field, the system
+      also pushes that same value down to all the child account rows <strong>in the same save call</strong> - before sending to Apex.
+      This is controlled by the <code>propagate</code> attribute in the column definition JSON stored in <code>SalesPlanConfig__mdt</code>.
+    </p>
+    <div class="soql-block">
+      <span class="cmt">// Column config in SalesPlanConfig__mdt (decoded from JSON)</span><br>
+      { <span class="fld">"fieldName"</span>: <span class="val">"Percent1__c"</span>,<br>
+      &nbsp; <span class="fld">"editable"</span>: <span class="val">true</span>,<br>
+      &nbsp; <span class="fld">"propagate"</span>: <span class="val">"#isParent#==true"</span> }<br><br>
+      <span class="cmt">// SalesPlanProductsHelper.js - executed on every field in the drafted record</span><br>
+      <span class="kw">if</span> (originalRecord.childData &amp;&amp; originalRecord.childData.length &amp;&amp; originalRecord[<span class="val">'isParent'</span>]) {<br>
+      &nbsp;&nbsp;<span class="kw">let</span> shouldPropagate = columnDefinition[<span class="val">'propagate'</span>]; <span class="cmt">// "#isParent#==true"</span><br>
+      &nbsp;&nbsp;<span class="kw">if</span> (typeof shouldPropagate === <span class="val">'string'</span> &amp;&amp; shouldPropagate.startsWith(<span class="val">'#'</span>)) {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;shouldPropagate = helper.evaluateColumnFormula(originalRecord, shouldPropagate); <span class="cmt">// → true/false</span><br>
+      &nbsp;&nbsp;}<br>
+      &nbsp;&nbsp;<span class="kw">if</span> (shouldPropagate) {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;originalRecord.childData.forEach(child =&gt; {<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;childForUpdate[fieldApiName] = record[fieldApiName]; <span class="cmt">// copy to child row</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;});<br>
+      &nbsp;&nbsp;}<br>
+      }<br><br>
+      <span class="cmt">// Final save call includes BOTH parent and child records</span><br>
+      action.setParams({ <span class="fld">"data"</span>: [...draftValues, ...childData] });
+    </div>
+
+    <h3>15.6 Propagated Fields by Process</h3>
+    <table class="data-table">
+      <thead><tr><th>Process</th><th>Field</th><th>Propagate Rule</th><th>Formula on Child SPItem</th><th>Net Price Effect</th></tr></thead>
+      <tbody>
+        <tr>
+          <td rowspan="2"><span class="badge badge-blue">SP03</span><br>Rebate Plan</td>
+          <td><code>Percent1__c</code> (Rebate %)</td>
+          <td><code>#isParent#==true</code></td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Percent1__c, ParentSPI__r.Percent1__c)</code></td>
+          <td><code>BNL_NetPrice1__c = ListPrice × (1 − Rebate%)</code></td>
+        </tr>
+        <tr>
+          <td><code>Percent2__c</code> (Bonus %)</td>
+          <td><code>#isParent#==true</code></td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Percent2__c, ParentSPI__r.Percent2__c)</code></td>
+          <td><code>BNL_NetPrice2__c = BNL_NetPrice1__c × (1 − Bonus%)</code></td>
+        </tr>
+        <tr>
+          <td rowspan="3"><span class="badge badge-purple">SP03b</span><br>Rebate Settlement</td>
+          <td><code>Percent3__c</code> (Act. Rebate %)</td>
+          <td><code>#isParent#==true</code></td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Percent3__c, ParentSPI__r.Percent3__c)</code></td>
+          <td><code>BNL_NetPrice3__c = ListPrice × (1 − ActRebate%)</code><br><code>BNL_RebateValue__c = ListPrice × ActRebate% × YTDSales</code></td>
+        </tr>
+        <tr>
+          <td><code>Percent4__c</code> (Act. Bonus %)</td>
+          <td><code>#isParent#==true</code></td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Percent4__c, ParentSPI__r.Percent4__c)</code></td>
+          <td><code>BNL_NetPrice4__c = BNL_NetPrice3__c × (1 − ActBonus%)</code><br><code>BNL_BonusValue__c = BNL_NetPrice3__c × ActBonus% × YTDSales</code></td>
+        </tr>
+        <tr>
+          <td><code>Percent7__c</code> (Group Rebate %)</td>
+          <td><code>#isParent#==true</code></td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Percent7__c, ParentSPI__r.Percent7__c)</code></td>
+          <td><code>BNL_NetPrice7__c = BNL_NetPrice6__c × (1 − GroupRebate%)</code></td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-purple">SP03b</span><br>Rebate Settlement</td>
+          <td><code>Amount5__c</code> (Add. Rebates)</td>
+          <td>- (not propagated via UI, but formula reads from parent)</td>
+          <td><code>IF(ISBLANK(ParentSPI__c), Amount5__c, ParentSPI__r.Amount5__c) / YTDSales</code></td>
+          <td><code>BNL_AddRebatesPerUnit__c</code> (per-unit additional rebate amount)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="info-box note">
+      <strong>ℹ️ Two Mechanisms Working Together</strong>
+      The UI propagation (JS write-down on save) and the Salesforce formula propagation (via <code>ParentSPI__r</code>) are complementary but serve different purposes:<br>
+      <ul style="margin-top:6px; padding-left:18px; line-height:1.8;">
+        <li><strong>UI write-down</strong>: copies the new percent value directly onto the child's <code>PercentN__c</code> field so the child record stores its own explicit copy. This is what triggers the child SPItemSummary DML and price history records.</li>
+        <li><strong>Formula fallback (<code>ParentSPI__r</code>)</strong>: if the UI write-down hasn't happened yet (e.g. records created via integration, or before the admin clicks Save), the formula reads the parent's value automatically. This ensures child net prices are always correct even if the child's own <code>PercentN__c</code> is blank.</li>
+      </ul>
+    </div>
+
+    <h3>15.7 End-to-End Flow - Parent Rebate Change</h3>
+    <p>Scenario: A commercial manager opens the parent account's <strong>Rebate Plan (SP03)</strong> and changes <code>Percent1__c</code> (Rebate %) from 10% to 12% for product X.</p>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Where</th><th>What Happens</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Browser (UI)</td><td>User edits <code>Percent1__c = 12%</code> on the parent account row in the datatable</td></tr>
+        <tr><td>2</td><td>Browser (JS)</td><td><code>SalesPlanProductsHelper</code> checks: is <code>originalRecord.isParent == true</code>? Yes. Does column config have <code>propagate: "#isParent#==true"</code>? Yes. → Evaluates to <code>true</code>.</td></tr>
+        <tr><td>3</td><td>Browser (JS)</td><td>For each child row in <code>originalRecord.childData</code>: sets <code>Percent1__c = 12%</code> on the child row. Child row is added to the save payload.</td></tr>
+        <tr><td>4</td><td>Apex</td><td><code>saveProducts()</code> receives array containing: 1 parent record + N child records. <code>Database.upsert()</code> saves all of them in one DML operation.</td></tr>
+        <tr><td>5</td><td>Trigger - Before Update (parent)</td><td><code>calculateFields()</code>: <code>ExtKey__c</code>, <code>CYPlanValue__c</code>, <code>YTDInvVal__c</code> recomputed on parent</td></tr>
+        <tr><td>6</td><td>Trigger - Before Update (children)</td><td><code>calculateFields()</code> runs on each child row too (same bulk DML)</td></tr>
+        <tr><td>7</td><td>Trigger - After Update (parent)</td><td><code>priceHistory()</code>: detects <code>Percent1__c</code> changed on parent → creates/updates <code>SPPriceHistory__c</code> record for parent item</td></tr>
+        <tr><td>8</td><td>Trigger - After Update (children)</td><td><code>priceHistory()</code>: detects <code>Percent1__c</code> changed on each child → creates/updates <code>SPPriceHistory__c</code> for each child item</td></tr>
+        <tr><td>9</td><td>Trigger - After Update</td><td><code>populateChildItems()</code>: verifies <code>ParentSPI__c</code> pointers are still correct on all children</td></tr>
+        <tr><td>10</td><td>Salesforce DB</td><td>Formula fields on the child records recalculated: <code>BNL_NetPrice1__c = ListPrice × (1 − 12%)</code>. If child's <code>ParentSPI__c</code> is set, formulas would also read from parent; but since UI write-down already set child's <code>Percent1__c = 12%</code> directly, both paths yield the same result.</td></tr>
+        <tr><td>11</td><td>Apex → Browser</td><td>Response returned: updated data array + <code>splittedPrices</code> for all parent and child records. UI refreshes the grid.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>15.8 Formula Fallback - When ParentSPI__c Is Set but Field Not Propagated</h3>
+    <p>
+      Even without a UI edit, a child SPItemSummary with a non-blank <code>ParentSPI__c</code> will automatically display the parent's rebate in its net price formulas.
+      This happens because Salesforce evaluates the formula <em>at read time</em>:
+    </p>
+    <div class="price-chain">
+      <div class="price-node" style="text-align:left; padding:10px 14px; min-width:160px;">
+        <strong style="font-size:11px;">Parent SPItemSummary</strong><br>
+        <span class="price-sub">Percent1__c = 12%</span>
+        <span class="price-sub">BNL_NetPrice1__c = ListPrice × 0.88</span>
+      </div>
+      <div class="price-arrow">→ ParentSPI__r →</div>
+      <div class="price-node result" style="text-align:left; padding:10px 14px; min-width:160px;">
+        <strong style="font-size:11px;">Child SPItemSummary</strong><br>
+        <span class="price-sub">Percent1__c = null (own field)</span>
+        <span class="price-sub">BNL_NetPrice1__c = ListPrice × (1 − <strong>ParentSPI__r.Percent1__c</strong>)</span>
+        <span class="price-sub">= ListPrice × 0.88 ✓</span>
+      </div>
+    </div>
+
+    <h3>15.9 Summary of Involved Components</h3>
+    <table class="data-table">
+      <thead><tr><th>Component/Class</th><th>Role in Hierarchy Propagation</th></tr></thead>
+      <tbody>
+        <tr><td><code>SalesPlanAdmin_CTRL.spHierarchy()</code></td><td>One-time season setup: sets <code>SP_Plan__c.ParentPlan__c</code> from Account hierarchy</td></tr>
+        <tr><td><code>SPItemSummaryTriggerHandler.populateParentItems()</code></td><td>Before Insert: creates parent SPItem if missing; sets <code>ParentSPI__c</code> on child</td></tr>
+        <tr><td><code>SPItemSummaryTriggerHandler.populateChildItems()</code></td><td>After Insert/Update: ensures all child SPItems have correct <code>ParentSPI__c</code></td></tr>
+        <tr><td><code>SalesPlanConfig__mdt</code> column JSON (<code>propagate</code>)</td><td>Defines which editable columns are pushed down from parent to child rows on save</td></tr>
+        <tr><td><code>SalesPlanProductsHelper.js</code></td><td>Client-side: evaluates propagate rule; adds child records to save payload</td></tr>
+        <tr><td><code>SalesPlan_Ctrl.saveProducts()</code></td><td>Upserts parent + child SPItemSummary records together in one DML</td></tr>
+        <tr><td><code>SPItemSummary__c</code> formula fields (<code>BNL_NetPrice1–7__c</code>)</td><td>Server-side fallback: reads <code>ParentSPI__r.PercentN__c</code> if child's own field is blank</td></tr>
+        <tr><td><code>SPItemSummaryTriggerHandler.priceHistory()</code></td><td>Captures <code>SPPriceHistory__c</code> records for both parent and child items after a rebate change</td></tr>
+      </tbody>
+    </table>
+
+    <div class="info-box warn">
+      <strong>⚠️ Recursion Guard: <code>SPItemSummary__c::skipParentRelation</code></strong>
+      Both <code>populateParentItems</code> and <code>populateChildItems</code> check for the <code>skipParentRelation</code> section gate before executing.
+      When a parent SPItemSummary is auto-inserted by <code>populateParentItems</code>, this gate prevents <code>populateChildItems</code> from immediately iterating again on that new parent -
+      avoiding an infinite trigger recursion loop.
+    </div>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <div class="footer">
+    <hr style="border:none;border-top:1px solid var(--gray-200);margin-bottom:20px;">
+    <strong>Syngenta · Salesforce CRM Platform</strong> &nbsp;|&nbsp; SalesPlanLauncher TDD v1.3 &nbsp;|&nbsp; Country: NL &nbsp;|&nbsp; 4 May 2026<br>
+    <span style="font-size:10px;opacity:0.6;">Generated from source: SalesPlan_Ctrl.cls · SPItemSummaryTriggerHandler.cls · SPItemSummaryHelper.cls · CalculateAmountsQueueableAsyncHandler.cls · ProductOrderSummaryTriggerHandler.cls · ProductOrderSummaryService.cls · RelateSpItemsQueueableAsyncHandler.cls · SPItemService.cls · SalesPlanAdmin_CTRL.cls · SalesPlanAdminHelper.js · SalesPlanConfig__mdt (NL_CP_Account_SP01, NL_CP_Account_SP03, NL_CP_Account_SP03b, NL_SE_Corn_Account_SP01)</span>
+  </div>
+
+</div><!-- /container -->
+
+</body>
+</html>
